@@ -1,0 +1,25 @@
+# Estado por fases
+
+Entrega de desarrollo local del 26 de noviembre de 2026. El alcance ejecutado corresponde a las once tareas de la primera instrucción del encargo. Las fases posteriores tienen avances parciales y criterios de cierre propios.
+
+| Fase | Archivos y funcionalidad entregada | Comprobación, decisiones y pendientes |
+| --- | --- | --- |
+| 0 · Investigación | `docs/CLIENT_BRIEF.md`, `PRD.md`, `references/`. Investigación de las cinco referencias, rutas del origen y datos disponibles | WooCommerce Store API permitió leer fichas y galerías. Los sitemaps dieron 404. Quedan por confirmar derechos del lote completo, stock, tarifas, datos legales y créditos de proyectos |
+| 1 · Arquitectura | Git, `AGENTS.md`, Next.js, React, TypeScript estricto, Tailwind, tokens, configuración Supabase, migraciones y tipos generados en `src/types` | Migraciones ejecutadas en PostgreSQL temporal con RLS y extensiones. Falta conectar y verificar la pila real de Auth/Storage del entorno elegido |
+| 2 · Migración inicial | `scripts/discover.ts`, `download.ts`, `import.ts`, `prepare-sample.ts`, `data/sample.json`, manifiestos y `public/sample` | Ocho fichas reales y trece fotos verificadas. Prueba adicional del pipeline contra dos productos de la API. Se verificaron asociación, apertura de imágenes, hashes, reanudación y operación SQL idempotente. Importación en Supabase pendiente |
+| 3 · Gestión de productos | `src/app/(admin)`, `src/components/admin`, `src/components/ui`. Dashboard, editor, borrador/publicación/archivo, duplicado, galerías, datos privados, categorías, atributos en ficha, CSV e historial | Se probaron la escritura transaccional, los conflictos de edición y el acceso denegado sin rol. Queda el recorrido con un empleado real desde el móvil y la verificación extremo a extremo de Storage |
+| 4 · Web pública | `src/app/(public)`, `src/components/public`, `src/features/catalog`, `src/styles`, rutas de medios y SEO. Home, buscador, filtros reales, URL compartible, ficha, galería y navegación | Playwright en escritorio y móvil con la muestra real. Se omiten los atributos desconocidos. Las facetas numéricas y el filtro de disponibilidad dependen de la posterior validación e integración del inventario |
+| 5 · Solicitudes | `features/cart`, rutas `seleccion` y `acceso`, plantillas de Auth, SQL de solicitudes, cola, trabajador Resend y listado administrativo | Verificados carrito persistente en navegador y reintento idempotente en SQL. Falta configurar correo de prueba, comprobar envío/recepción real y programar el trabajador |
+| 6 · Presupuestos y reservas | Tablas de presupuestos, protección de presupuestos emitidos, funciones SQL de ocupación, confirmación y bloqueos, prueba concurrente para Supabase local | Verificados el pico de ocupación, el día de devolución y el rechazo de una sobreventa con dos conexiones concurrentes a PostgreSQL 17. Pendientes editor de presupuestos, PDF, aceptación, interfaz de reservas manuales, gestión del ciclo de alquiler, calendario y prueba con dos sesiones en la instancia de destino |
+| 7 · Contenidos | Rutas de portfolio, novedades, información, contacto y privacidad. Lectura de noticias y proyectos publicados desde la base | El portfolio usa una foto trazable del origen. Faltan editor de contenidos y configuración general, nombres y créditos aprobados, textos legales definitivos y plazos de conservación |
+| 8 · Migración completa | Pipeline paginado de API, alternativas HTML/CSV/HAR, originales segregados, Storage privado, lotes en borrador e informe | Pendiente autorización de acceso y reutilización a escala, extracción total, importación, conciliación de conteos y revisión de redirecciones con las fichas efectivamente publicadas |
+| 9 · Calidad y preparación | `tests/`, Vitest, Playwright, comprobación de tipos, lint, build y diagnóstico Lighthouse | Continúa con Auth, Storage y correo reales, concurrencia en PostgreSQL multiusuario, restauración de copias y métricas con catálogo completo. Producción requiere aprobación expresa |
+
+## Qué revisar antes de la siguiente entrega
+
+1. Conectar un Supabase de desarrollo y crear la cuenta del propietario. Importar el lote de ocho productos en borrador y contrastar el informe con Storage y el panel.
+2. Pedir al almacén que revise las asociaciones, la jerarquía, el contenido de las fichas y el dato de existencias. Validar edición de fotografías desde un teléfono.
+3. Completar el ciclo comercial y configurarlo con la operativa real de Andalucía Props. Verificar avisos y aceptación con una producción de prueba.
+4. Una vez aprobados los derechos y el alcance, ejecutar la migración completa en staging. Investigar cualquier diferencia entre el origen y el destino antes de plantear el corte de dominio.
+
+Las instrucciones para reproducir la aplicación y las pruebas están en el [README](../README.md). Las cifras y el alcance están en el [informe de verificación](VERIFICATION.md). La evidencia de la muestra está en [el informe de origen](references/CATALOGO_ORIGINAL.md).

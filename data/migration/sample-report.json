@@ -1,0 +1,140 @@
+{
+  "scope": "Muestra inicial local",
+  "source": "WooCommerce Store API",
+  "complete": false,
+  "productsDiscoveredInQueries": 12,
+  "productsSelected": 8,
+  "productsExtracted": 8,
+  "categoryRootsRepresented": [
+    "Sillas",
+    "Lámparas",
+    "Ambientación",
+    "Exterior"
+  ],
+  "productCategoriesRecovered": [
+    {
+      "id": 546,
+      "name": "Sillas / Butaca",
+      "slug": "sillas-butaca",
+      "link": "https://andaluciaprops.es/categoria-producto/sillas/sillas-butaca/"
+    },
+    {
+      "id": 529,
+      "name": "Lámparas / Techo",
+      "slug": "lamparas-techo",
+      "link": "https://andaluciaprops.es/categoria-producto/lamparas/lamparas-techo/"
+    },
+    {
+      "id": 276,
+      "name": "Ambientación / Recursos",
+      "slug": "ambientacion-recursos",
+      "link": "https://andaluciaprops.es/categoria-producto/ambientacion/ambientacion-recursos/"
+    },
+    {
+      "id": 275,
+      "name": "Ambientación / Baño",
+      "slug": "ambientacion-bano",
+      "link": "https://andaluciaprops.es/categoria-producto/ambientacion/ambientacion-bano/"
+    },
+    {
+      "id": 311,
+      "name": "Exterior / Accesorios Jardín",
+      "slug": "exterior-accesorios-jardin",
+      "link": "https://andaluciaprops.es/categoria-producto/exterior/exterior-accesorios-jardin/"
+    },
+    {
+      "id": 321,
+      "name": "Ambientación / Bar y Cocina",
+      "slug": "ambientacion-bar-cocina",
+      "link": "https://andaluciaprops.es/categoria-producto/ambientacion/ambientacion-bar-cocina/"
+    }
+  ],
+  "sampleImagesFound": 13,
+  "sampleImagesDownloaded": 13,
+  "productImagesDownloaded": 8,
+  "categoryImagesDownloaded": 4,
+  "portfolioImagesDownloaded": 1,
+  "missingSampleImages": [],
+  "duplicatesByContent": 0,
+  "productsWithoutSku": [],
+  "productsWithIncompleteData": [
+    {
+      "id": "26313",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    },
+    {
+      "id": "26542",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    },
+    {
+      "id": "26604",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    },
+    {
+      "id": "26600",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    },
+    {
+      "id": "26606",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    },
+    {
+      "id": "26598",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    },
+    {
+      "id": "26612",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    },
+    {
+      "id": "26596",
+      "fields": [
+        "stock",
+        "attributes",
+        "dimensions"
+      ]
+    }
+  ],
+  "accessErrors": [
+    {
+      "resource": "https://andaluciaprops.es/wp-sitemap.xml",
+      "http": 404
+    },
+    {
+      "resource": "https://andaluciaprops.es/sitemap_index.xml",
+      "http": 404
+    }
+  ],
+  "storageBytesOriginals": 2287627,
+  "storageBytesPreviews": 1009970,
+  "productsImportedIntoSupabase": 0,
+  "unchecked": "Resto de páginas, productos, imágenes y disponibilidad física del inventario."
+}

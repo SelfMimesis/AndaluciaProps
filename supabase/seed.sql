@@ -1,0 +1,1 @@
+-- El inventario inicial procede exclusivamente de fuentes autorizadas.

@@ -1,0 +1,38 @@
+[
+  {
+    "id": 546,
+    "name": "Sillas / Butaca",
+    "slug": "sillas-butaca",
+    "link": "https://andaluciaprops.es/categoria-producto/sillas/sillas-butaca/"
+  },
+  {
+    "id": 529,
+    "name": "Lámparas / Techo",
+    "slug": "lamparas-techo",
+    "link": "https://andaluciaprops.es/categoria-producto/lamparas/lamparas-techo/"
+  },
+  {
+    "id": 276,
+    "name": "Ambientación / Recursos",
+    "slug": "ambientacion-recursos",
+    "link": "https://andaluciaprops.es/categoria-producto/ambientacion/ambientacion-recursos/"
+  },
+  {
+    "id": 275,
+    "name": "Ambientación / Baño",
+    "slug": "ambientacion-bano",
+    "link": "https://andaluciaprops.es/categoria-producto/ambientacion/ambientacion-bano/"
+  },
+  {
+    "id": 311,
+    "name": "Exterior / Accesorios Jardín",
+    "slug": "exterior-accesorios-jardin",
+    "link": "https://andaluciaprops.es/categoria-producto/exterior/exterior-accesorios-jardin/"
+  },
+  {
+    "id": 321,
+    "name": "Ambientación / Bar y Cocina",
+    "slug": "ambientacion-bar-cocina",
+    "link": "https://andaluciaprops.es/categoria-producto/ambientacion/ambientacion-bar-cocina/"
+  }
+]

@@ -1,0 +1,24 @@
+node_modules/
+.next/
+dist/
+.env*
+!.env.example
+.playwright/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+.tools/
+data/images/
+data/migration/raw/
+data/migration/work/
+# Working catalog may contain private source metadata; curated sample evidence lives separately.
+data/migration/products.json
+data/migration/categories.json
+data/migration/image-manifest.json
+data/migration/authorized-assets.json
+data/migration/redirects.json
+data/migration/discovery-report.json
+data/migration/migration-report.json
+supabase/.temp/
+supabase/.branches/
