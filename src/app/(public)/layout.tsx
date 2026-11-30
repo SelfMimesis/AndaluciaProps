@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Header, Wordmark } from "@/components/public/header";
+import { SmoothScroll } from "@/components/public/smooth-scroll";
 import { CartProvider } from "@/features/cart/store";
 import { filters } from "@/features/catalog/repository";
 import { categoryParts } from "@/features/catalog/model";
@@ -15,6 +16,7 @@ export default async function Layout({
   ]);
   return (
     <CartProvider>
+      <SmoothScroll />
       <div id="inicio-pagina" aria-hidden="true" />
       <Header
         instagram={company.instagram}

@@ -72,46 +72,6 @@ export function Hero({
         },
       });
     }, hero);
-    motion.add("(pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
-      const main = hero.closest("main");
-      if (!main) return;
-      let destination = window.scrollY;
-      let tween: gsap.core.Tween | undefined;
-      function stop() {
-        tween?.kill();
-        tween = undefined;
-      }
-      function wheel(event: WheelEvent) {
-        // Keep touchpad gestures, zoom, horizontal scrolling and controls native.
-        if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
-          event.shiftKey || event.deltaX || !event.deltaY ||
-          (event.deltaMode === 0 && (Math.abs(event.deltaY) < 80 || !Number.isInteger(event.deltaY))) ||
-          (event.target instanceof Element && event.target.closest("dialog,input,select,textarea,[contenteditable=true]"))) {
-          stop();
-          return;
-        }
-        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        destination = gsap.utils.clamp(0, max, (tween ? destination : window.scrollY) + event.deltaY * scale);
-        event.preventDefault();
-        stop();
-        const position = { y: window.scrollY };
-        tween = gsap.to(position, {
-          y: destination, duration: 0.32, ease: "power2.out",
-          onUpdate: () => window.scrollTo({ top: position.y, behavior: "instant" }),
-          onComplete: () => { tween = undefined; },
-        });
-      }
-      main.addEventListener("wheel", wheel, { passive: false });
-      window.addEventListener("pointerdown", stop, true);
-      window.addEventListener("keydown", stop, true);
-      return () => {
-        stop();
-        main.removeEventListener("wheel", wheel);
-        window.removeEventListener("pointerdown", stop, true);
-        window.removeEventListener("keydown", stop, true);
-      };
-    });
     return () => motion.revert();
   }, []);
   return (

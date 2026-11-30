@@ -28,6 +28,9 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + 12px);
 }
+html:has(dialog:modal) {
+  overflow: hidden;
+}
 body {
   margin: 0;
   background: var(--paper);

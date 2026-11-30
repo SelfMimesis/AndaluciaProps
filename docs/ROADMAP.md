@@ -33,6 +33,8 @@ La marca y los titulares utilizan Junicode Regular e Italic del archivo junicode
 
 La portada, el catálogo, las cabeceras editoriales, las fichas, el pie y el panel comparten una cuadrícula fluida de doce columnas en escritorio. El enlace «Volver arriba» utiliza el desplazamiento nativo y respeta la preferencia de movimiento reducido.
 
+La web pública comparte un desplazamiento con inercia para rueda y trackpad. Adopta los parámetros observados en [Cipher Digital](https://cipherdigital.com/) con Lenis (interpolación 0,08 y multiplicador de rueda 0,85), sincronizado con GSAP. Sustituye al controlador de rueda que solo actuaba en la portada. El gesto táctil y el movimiento reducido utilizan el desplazamiento nativo.
+
 El pie público enlaza a `/legal`, que reúne privacidad y los documentos de cookies y condiciones publicados en la web original. Antes del cambio de dominio, conservar las dos rutas originales o migrar sus documentos y actualizar los enlaces.
 
 El acceso indica la bandeja de entrega del código según el entorno. El reenvío conserva el tipo de código (alta o acceso) y avisa si el servicio limita o rechaza el intento.
