@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -117,10 +118,15 @@ export function Header({
   }, []);
   const brand = (
     <Link
+      className="header-brand"
       aria-label="andalucíaprops. Inicio"
       href="/"
       onClick={() => set(null)}
     >
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet="/marca/botijo.png" />
+        <Image src="/marca/botijo.gif" alt="" width={96} height={128} unoptimized loading="eager" />
+      </picture>
       <Wordmark />
     </Link>
   );

@@ -31,6 +31,8 @@ La marca y los titulares recuperan las tildes originales. El margen público es 
 
 La marca y los titulares utilizan Junicode Regular e Italic del archivo junicode-1.002.zip. Los encabezados llevan un espaciado de −0,015 em.
 
+El logotipo de la cabecera incorpora a la izquierda el botijo del GIF «Rotación animada de botijo andaluz.gif» facilitado por el cliente. La copia web conserva los ocho fotogramas y su ritmo. Con movimiento reducido se muestra el primer fotograma.
+
 La portada, el catálogo, las cabeceras editoriales, las fichas, el pie y el panel comparten una cuadrícula fluida de doce columnas en escritorio. El enlace «Volver arriba» utiliza el desplazamiento nativo y respeta la preferencia de movimiento reducido.
 
 La web pública comparte un desplazamiento con inercia para rueda y trackpad. Adopta los parámetros observados en [Cipher Digital](https://cipherdigital.com/) con Lenis (interpolación 0,08 y multiplicador de rueda 0,85), sincronizado con GSAP. Sustituye al controlador de rueda que solo actuaba en la portada. El gesto táctil y el movimiento reducido utilizan el desplazamiento nativo.

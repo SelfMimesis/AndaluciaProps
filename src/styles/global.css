@@ -153,6 +153,16 @@ header {
   background: var(--paper);
   gap: 24px;
 }
+.header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(5px, 0.6vw, 10px);
+}
+.header-brand picture {
+  width: clamp(24px, 3.4vw, 36px);
+  flex: none;
+}
+.header-brand img { display: block; width: 100%; height: auto; }
 .wordmark {
   font: 43px/0.95 var(--serif);
   color: var(--green);
