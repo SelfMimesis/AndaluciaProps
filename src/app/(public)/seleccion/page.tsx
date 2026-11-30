@@ -2,18 +2,25 @@ import { Cart } from "@/components/public/cart";
 import { configured, database } from "@/lib/supabase";
 export const metadata = { title: "Mi selección" };
 export default async function Selection() {
-  const user = configured
-    ? (await (await database()).auth.getUser()).data.user
-    : null;
+  const db = configured ? await database() : null;
+  const user = db ? (await db.auth.getUser()).data.user : null;
+  const projects =
+    db && user
+      ? await db
+          .from("rental_projects")
+          .select("name, customers!inner(user_id)")
+          .eq("customers.user_id", user.id)
+          .order("name")
+          .limit(100)
+      : null;
   return (
     <section className="section inner">
       <p className="eyebrow">
         <span /> SOLICITUD DE PRESUPUESTO
       </p>
-      <h1>
-        Mi <em>selección</em>
-      </h1>
+      <h1>Mi selección</h1>
       <Cart
+        projects={projects?.data?.map((p) => p.name) ?? []}
         connected={configured}
         email={user?.email_confirmed_at ? (user.email ?? null) : null}
       />

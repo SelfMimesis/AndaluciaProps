@@ -24,7 +24,7 @@ export default async function Home() {
               <span /> EL CATÁLOGO
             </p>
             <h2>
-              Explora por <em>categoría</em>
+              Explora por categoría
             </h2>
           </div>
           <Link className="textlink" href="/catalogo">
@@ -64,15 +64,7 @@ export default async function Home() {
               <span /> MOBILIARIO Y ATREZZO
             </p>
             <h2>
-              {configured ? (
-                <>
-                  Nuevas <em>incorporaciones</em>
-                </>
-              ) : (
-                <>
-                  Selección del <em>archivo</em>
-                </>
-              )}
+              {configured ? "Nuevas incorporaciones" : "Selección del archivo"}
             </h2>
           </div>
           <Link className="textlink" href="/catalogo">
@@ -92,7 +84,7 @@ export default async function Home() {
           </p>
           <h2>
             Del almacén
-            <br />a la <em>escena.</em>
+            <br />a la escena.
           </h2>
           <Link className="textlink" href="/portfolio">
             Explorar proyectos <ArrowUpRight size={16} />

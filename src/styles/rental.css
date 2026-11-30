@@ -1,0 +1,452 @@
+.account-shell {
+  width: calc(100% - 2 * var(--gutter));
+  margin: clamp(34px, 5vw, 82px) auto;
+}
+.account-shell h1,
+.ticket h1,
+.adminbody h1 {
+  font-size: clamp(44px, 5vw, 78px);
+  line-height: 1.03;
+  overflow-wrap: anywhere;
+}
+.account-shell h2,
+.desk-section h2,
+.desk-chat h2 {
+  font: clamp(28px, 2.8vw, 42px)/1.15 var(--serif);
+}
+.adminbody {
+  min-width: 0;
+}
+.adminbody > p.eyebrow,
+.account-shell > p.eyebrow,
+.ticket-head .eyebrow {
+  margin-bottom: 14px;
+}
+.desk-tools,
+.desk-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.desk-tools {
+  justify-content: flex-start;
+  margin-block: 20px;
+}
+.desk-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 32px 0;
+}
+.desk-stats a {
+  display: grid;
+  gap: 10px;
+  padding: clamp(15px, 2vw, 28px);
+  border: 1px solid var(--rule);
+  background: #eef0e7;
+}
+.desk-stats a:hover,
+.desk-row:is(a):hover {
+  background: #e5eadb;
+}
+.desk-stats b {
+  font: 48px/1 var(--serif);
+}
+.desk-stats span {
+  font-size: 14px;
+}
+.desk-muted,
+.desk-chat > p,
+.desk-section > p {
+  color: #465548;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.desk-section {
+  border-top: 1px solid var(--rule);
+  padding: 24px 0;
+  min-width: 0;
+}
+.desk-section h2,
+.desk-chat h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.desk-section h3 {
+  font: 32px var(--serif);
+}
+.desk-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 15px 2px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 15px;
+}
+.desk-row > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk-row strong {
+  font-weight: 650;
+}
+.desk-row small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.desk-badge {
+  background: #e2e8d9;
+  color: var(--green);
+  padding: 5px 11px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.desk-filters {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+.desk-filters label,
+.desk-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.desk-filters select {
+  max-width: min(100%, 400px);
+}
+.desk-filters label {
+  min-width: 0;
+  max-width: 100%;
+}
+.desk-empty {
+  padding: 20px;
+  background: #edf0e6;
+  font-size: 15px;
+}
+.ticket-head {
+  position: static;
+  display: block;
+  border: 0;
+  background: transparent;
+  margin: 24px 0 32px;
+}
+.ticket-head h1 {
+  margin-bottom: 14px;
+}
+.ticket-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(270px, 0.85fr);
+  gap: clamp(24px, 4vw, 60px);
+}
+.desk-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.desk-facts dt,
+.msg small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.desk-facts dd,
+.msg p,
+.desk-note {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.desk-chat {
+  background: #e9ece1;
+  padding: clamp(16px, 2vw, 30px);
+  align-self: start;
+}
+.message-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 460px;
+  overflow-y: auto;
+  margin: 16px 0;
+}
+.msg {
+  background: #fff;
+  padding: 10px 14px;
+  width: 90%;
+  align-self: flex-start;
+}
+.msg-staff {
+  align-self: flex-end;
+  background: #f6f4e9;
+  border-left: 2px solid #7a886e;
+}
+.msg p {
+  margin-top: 4px;
+}
+.desk-form {
+  margin-top: 12px;
+}
+.desk-form fieldset,
+.adminbody .desk-form fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.desk-form label {
+  margin-bottom: 12px;
+}
+.desk-form input,
+.desk-form textarea,
+.desk-form select,
+.desk-filters input,
+.desk-filters select {
+  padding: 10px;
+  background: white;
+  border: 1px solid #b8c1b1;
+  max-width: 100%;
+  font-weight: 400;
+  min-width: 0;
+}
+.desk-form .check {
+  display: flex;
+  align-items: center;
+}
+.desk-form .check input {
+  width: auto;
+}
+.desk-feedback {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.desk-form .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.offer {
+  background: #f0f1e8;
+  padding: 22px;
+  margin: 12px 0;
+}
+.offer-lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.offer-lines dd {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.desk-section details,
+.adminbody details {
+  margin: 12px 0;
+}
+.desk-section summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.adm aside nav a {
+  padding: 7px 10px;
+  border-radius: 2px;
+}
+.adm aside nav a:hover,
+.adm aside nav a:focus-visible {
+  background: #364c3c;
+}
+.adminbody .desk-section .stack {
+  margin-top: 18px;
+}
+.login > .desk-muted {
+  margin-bottom: 20px;
+}
+.login .stack {
+  margin: 20px 0;
+}
+.desk-form button + .lightbutton {
+  margin: 5px 0;
+}
+.desk-section .desk-form {
+  max-width: 650px;
+}
+@media (max-width: 960px) {
+  .desk-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ticket-grid {
+    grid-template-columns: 1fr;
+  }
+  .desk-chat {
+    margin-bottom: 16px;
+  }
+  .adminbody .desk-title {
+    align-items: start;
+  }
+}
+@media (max-width: 640px) {
+  .desk-row {
+    gap: 8px;
+  }
+  .desk-facts {
+    grid-template-columns: 1fr;
+  }
+  .desk-filters > * {
+    width: 100%;
+  }
+  .adm aside nav {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .desk-form .fields {
+    grid-template-columns: 1fr;
+  }
+  .navtools {
+    gap: 8px;
+  }
+  .desk-stats {
+    margin: 20px 0;
+  }
+  .desk-title h1 {
+    width: 100%;
+  }
+  .desk-tools {
+    gap: 12px;
+  }
+}
+
+.desk-preview {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk-tools a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.booking-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+  margin: 14px 0 24px;
+}
+.booking-calendar > b,
+.booking-calendar > a {
+  padding: 8px;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+}
+.booking-calendar > a {
+  min-height: 48px;
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.booking-calendar > b {
+  background: #e9ecdf;
+}
+.booking-calendar .occupied {
+  background: var(--green);
+  color: var(--paper);
+}
+.booking-calendar .occupied strong {
+  color: #dbe2be;
+}
+.booking-calendar a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .booking-calendar > b,
+  .booking-calendar > a {
+    padding: 4px;
+  }
+  .booking-calendar small {
+    display: none;
+  }
+}
+
+.quote-sheet {
+  width: min(800px, calc(100% - 40px));
+  margin: 50px auto;
+}
+.quote-sheet h1 {
+  font-size: clamp(36px, 5vw, 68px);
+}
+.quote-sheet h2 {
+  font-size: 32px;
+  margin: 20px 0;
+}
+.quote-sheet .offer-lines {
+  margin-top: 22px;
+}
+@media print {
+  body:has(.quote-sheet) > a,
+  body:has(.quote-sheet) header,
+  body:has(.quote-sheet) footer,
+  .quote-sheet .desk-tools {
+    display: none !important;
+  }
+  .quote-sheet {
+    width: 100%;
+    margin: 0;
+    color: #111;
+  }
+  .quote-sheet .offer-lines div {
+    break-inside: avoid;
+  }
+  body:has(.quote-sheet) {
+    background: #fff;
+  }
+}
+
+.selection-line {
+  border-top: 1px solid var(--rule);
+  padding-bottom: 1.1rem;
+}
+.selection-line .cartrow {
+  border: 0;
+}
+.line-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.25rem;
+}
+.line-dates label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.project-group {
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+.project-group :is(h2, h3) {
+  margin: 0 0 0.35rem;
+}
+.project-group > small,
+.period-note {
+  display: block;
+  color: var(--muted);
+}

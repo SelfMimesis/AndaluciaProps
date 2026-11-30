@@ -34,7 +34,11 @@ const config: NextConfig = {
   devIndicators: false,
   agentRules: false,
   images: {
-    localPatterns: [{ pathname: "/sample/**" }, { pathname: "/media/**" }],
+    localPatterns: [
+      { pathname: "/sample/**" },
+      { pathname: "/editorial/**" },
+      { pathname: "/media/**" },
+    ],
     qualities: [75, 85],
   },
   experimental: { serverActions: { bodySizeLimit: "14mb" } },

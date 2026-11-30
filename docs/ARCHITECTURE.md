@@ -22,3 +22,7 @@ Sin credenciales, las ocho fichas verificadas de `data/sample.json` permiten des
 | `scripts` | Descubrimiento, descarga, validación, importación y entrega de avisos |
 
 El importador intercambia ficheros JSON y manifiestos. La interfaz pública sirve archivos propios. El sitio de origen solo interviene en la extracción. Para producción se prevé Vercel con Supabase separado por entorno. La configuración de hosting y el corte de dominio necesitan aprobación.
+
+## Circuito operativo
+
+El lanzador de Windows inicia Supabase Auth, PostgreSQL, PostgREST y un buzón SMTP de desarrollo. La copia de trabajo mantiene catálogo, solicitudes, mensajes, cupones, publicaciones y usuarios en PostgreSQL. Las acciones de Next.js comprueban sesión y rol. Las políticas de lectura y las funciones de escritura limitan cada expediente a su cliente y al personal. La agenda y la confirmación usan los mismos periodos de inventario. La [guía del almacén local](ALMACEN_LOCAL.md) indica servicios y persistencia.

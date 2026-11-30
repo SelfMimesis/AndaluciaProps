@@ -5,27 +5,66 @@ export const metadata = { title: "Acceso" };
 export default async function Access({
   searchParams,
 }: {
-  searchParams: Promise<{ panel?: string; denegado?: string }>;
+  searchParams: Promise<{
+    panel?: string;
+    denegado?: string;
+    alta?: string;
+    next?: string;
+  }>;
 }) {
-  const p = await searchParams;
-  const staff = !!(p.panel || p.denegado);
+  const p = await searchParams,
+    staff = !!(p.panel || p.denegado),
+    register = !staff && p.alta === "1",
+    next =
+      p.next === "seleccion"
+        ? "seleccion"
+        : p.next === "visita"
+          ? "visita"
+          : "cuenta";
   return (
     <section className="login">
-      <p className="eyebrow">ÁREA PRIVADA</p>
-      <h1>{staff ? "Acceso al panel" : "Verifica tu correo"}</h1>
+      <p className="eyebrow">
+        {staff ? "Almacén de Utrera" : "Área de cliente"}
+      </p>
+      <h1>
+        {staff ? "Acceso al panel" : register ? "Crear cuenta" : "Mi cuenta"}
+      </h1>
       {p.denegado && (
-        <p className="notice">Tu cuenta carece de permisos para el panel.</p>
+        <p className="notice">Esta cuenta carece de permisos para el panel.</p>
       )}
-      {configured ? (
-        <SignIn staff={staff} />
-      ) : (
-        <p className="notice">
-          Este entorno local muestra el catálogo de muestra. El acceso privado
-          estará disponible al conectar Supabase.
+      {!staff && (
+        <p className="desk-muted">
+          {next === "seleccion"
+            ? "Tu selección seguirá guardada cuando vuelvas."
+            : "Consulta tus solicitudes, presupuestos y conversaciones con el equipo."}
         </p>
       )}
-      <Link className="textlink" href={staff ? "/catalogo" : "/acceso?panel=1"}>
-        {staff ? "Volver al catálogo" : "Acceso del equipo"}
+      {configured ? (
+        <SignIn
+          key={String(register) + String(staff)}
+          staff={staff}
+          register={register}
+          next={next}
+          inbox={process.env.AP_LOCAL_INBOX}
+        />
+      ) : (
+        <p className="notice">
+          Abre iniciar.cmd para arrancar el almacén local y el servicio de
+          cuentas.
+        </p>
+      )}
+      {staff && process.env.AP_LOCAL_INBOX && (
+        <details className="notice">
+          <summary>Primer acceso del administrador en este equipo</summary>
+          <p>
+            Abre configurar-administrador.cmd en la carpeta del proyecto y elige
+            tu correo y contraseña. Después podrás gestionar el almacén desde
+            este panel.
+          </p>
+        </details>
+      )}
+      <Link className="textlink" href={staff ? "/cuenta" : "/admin"}>
+        {staff ? "Ir a mi cuenta de cliente" : "Acceso del equipo"}
       </Link>
     </section>
   );

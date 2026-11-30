@@ -3,15 +3,21 @@ import { Header, Wordmark } from "@/components/public/header";
 import { CartProvider } from "@/features/cart/store";
 import { filters } from "@/features/catalog/repository";
 import { categoryParts } from "@/features/catalog/model";
+import { getSettings } from "@/features/editorial/settings";
 export default async function Layout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { categories } = await filters();
+  const [{ categories }, { value: company }] = await Promise.all([
+    filters(),
+    getSettings(),
+  ]);
   return (
     <CartProvider>
+      <div id="inicio-pagina" aria-hidden="true" />
       <Header
+        instagram={company.instagram}
         categories={[
           ...new Set(categories.map((c) => categoryParts(c)[0])),
         ].slice(0, 8)}
@@ -35,13 +41,18 @@ export default async function Layout({
         </div>
         <div>
           <Link href="/contacto">Contacto</Link>
-          <a href="https://www.instagram.com/andaluciaprops/">Instagram ↗</a>
+          <a href={company.instagram}>Instagram ↗</a>
           <Link href="/privacidad">Privacidad</Link>
-          <Link href="/acceso">Área privada</Link>
+          <Link href="/legal">Legal</Link>
+          <a href="#inicio-pagina">Volver arriba ↑</a>
+          <Link href="/cuenta">Mi cuenta y solicitudes</Link>
+          <Link href="/admin">Panel del almacén</Link>
         </div>
         <div>
-          <a href="mailto:info@andaluciaprops.es">info@andaluciaprops.es ↗</a>
-          <a href="tel:+34686940662">+34 686 940 662</a>
+          <a href={"mailto:" + company.email}>{company.email} ↗</a>
+          <a href={"tel:" + company.phone.replace(/[^\d+]/g, "")}>
+            {company.phone}
+          </a>
         </div>
       </footer>
     </CartProvider>

@@ -1,0 +1,107 @@
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { setTimeout as pause } from "node:timers/promises";
+const envFile = existsSync(".env.local")
+  ? readFileSync(".env.local", "utf8")
+  : "";
+const explicit =
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  /^NEXT_PUBLIC_SUPABASE_URL=(.+)$/m.exec(envFile)?.[1]?.trim();
+const localBase = "http://127.0.0.1:55480";
+const run = (file, args) =>
+  spawn(file, args, { stdio: "inherit", windowsHide: true });
+const finished = (child) =>
+  new Promise((resolve, reject) => {
+    child.on("error", reject);
+    child.on("exit", (code) => resolve(code ?? 1));
+  });
+async function ready() {
+  try {
+    return (
+      (await fetch(localBase + "/health")).ok &&
+      (await fetch(localBase + "/rest/v1/")).ok &&
+      (await fetch(localBase + "/auth/v1/health")).ok
+    );
+  } catch {
+    return false;
+  }
+}
+let stack;
+try {
+  if (!explicit || explicit === localBase) {
+    if (await ready()) {
+      if (
+        (await finished(
+          run(process.execPath, ["scripts/local/update.mjs"]),
+        )) !== 0
+      )
+        throw Error("No se pudieron aplicar las migraciones locales.");
+    } else {
+      if (
+        !["auth.exe", "rest/postgrest.exe", "mailpit.exe"].every((f) =>
+          existsSync(".tools/native-stack/" + f),
+        )
+      ) {
+        const installation = await finished(
+          run("powershell.exe", [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "scripts/local/install-windows.ps1",
+          ]),
+        );
+        if (installation !== 0)
+          throw Error("No se pudieron preparar las herramientas locales.");
+      }
+      stack = spawn(process.execPath, ["scripts/local/stack.mjs"], {
+        stdio: ["inherit", "inherit", "inherit", "ipc"],
+        windowsHide: true,
+      });
+      for (let n = 0; n < 160; n++) {
+        if (stack.exitCode !== null)
+          throw Error("El almacén no pudo arrancar.");
+        if (existsSync(".env.local") && (await ready())) break;
+        await pause(500);
+      }
+      if (!(await ready()))
+        throw Error("Los servicios del almacén aún no responden.");
+    }
+  }
+  const args = process.argv.slice(2),
+    index = args.findIndex((a) => a === "--port" || a === "-p");
+  const port = index === -1 ? 3000 : Number(args[index + 1]),
+    address = "http://127.0.0.1:" + port;
+  let alreadyOpen = false;
+  if (Number.isInteger(port) && port > 0 && port < 65536) {
+    try {
+      const r = await fetch(address + "/acceso?panel=1", {
+        signal: AbortSignal.timeout(4500),
+      });
+      const body = await r.text();
+      alreadyOpen =
+        r.ok &&
+        body.includes("Acceso al panel") &&
+        body.includes("Andalucía Props");
+    } catch {}
+  }
+  if (alreadyOpen) {
+    console.log("La web del almacén ya está abierta en " + address + "/admin");
+    if (stack) process.exitCode = await finished(stack);
+  } else {
+    const web = run(process.execPath, [
+      "node_modules/next/dist/bin/next",
+      "dev",
+      "--webpack",
+      "--hostname",
+      "127.0.0.1",
+      ...process.argv.slice(2),
+    ]);
+    process.exitCode = await finished(web);
+  }
+} catch (e) {
+  console.error(e.message);
+  process.exitCode = 1;
+} finally {
+  if (stack?.connected) stack.send("shutdown");
+}

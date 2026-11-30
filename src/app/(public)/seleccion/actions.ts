@@ -1,22 +1,26 @@
 "use server";
 import { z } from "zod";
 import { configured, database } from "@/lib/supabase";
-const schema = z
-  .object({
-    submission: z.uuid(),
-    production: z.string().trim().min(1).max(240),
-    pickup: z.iso.date(),
-    due: z.iso.date(),
-    notes: z.string().max(3000),
-    transport: z.boolean(),
-    items: z
-      .array(
-        z.object({ id: z.uuid(), quantity: z.number().int().min(1).max(9999) }),
-      )
-      .min(1)
-      .max(200),
-  })
-  .refine((v) => v.due >= v.pickup);
+const schema = z.object({
+  submission: z.uuid(),
+  production: z.string().trim().min(1).max(240),
+  notes: z.string().max(3000),
+  transport: z.boolean(),
+  coupon: z.string().trim().max(40).optional(),
+  items: z
+    .array(
+      z
+        .object({
+          id: z.union([z.uuid(), z.string().regex(/^\d{1,15}$/)]),
+          pickup: z.iso.date(),
+          due: z.iso.date(),
+          quantity: z.number().int().min(1).max(9999),
+        })
+        .refine((line) => line.due >= line.pickup),
+    )
+    .min(1)
+    .max(200),
+});
 export async function submit(
   input: unknown,
 ): Promise<{ id?: string; error?: string }> {
@@ -43,7 +47,9 @@ export async function submit(
   return error
     ? {
         error:
-          "La solicitud no se ha guardado. Revisa las fechas y las piezas o inténtalo más tarde.",
+          error.code === "P0001"
+            ? error.message
+            : "La solicitud no se ha guardado. Revisa las fechas y las piezas o inténtalo más tarde.",
       }
     : { id: String(data) };
 }

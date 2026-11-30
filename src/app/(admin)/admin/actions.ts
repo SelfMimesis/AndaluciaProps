@@ -1,6 +1,8 @@
 "use server";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/supabase";
@@ -14,7 +16,9 @@ export async function saveProduct(raw: unknown) {
         "Revisa los campos: " +
         p.error.issues.map((i) => i.path.join(".")).join(", "),
     };
-  const { data, error } = await db.rpc("save_product", { payload: p.data });
+  const { data, error } = await db.rpc("save_product_with_availability", {
+    payload: p.data,
+  });
   if (error)
     return {
       error:
@@ -56,12 +60,17 @@ export async function uploadPhoto(form: FormData) {
       .toBuffer();
     const path =
       "uploads/" + createHash("sha256").update(bytes).digest("hex") + ".webp";
-    const { error } = await db.storage
-      .from("catalog")
-      .upload(path, bytes, {
-        contentType: "image/webp",
-        cacheControl: "31536000",
+    if (process.env.AP_LOCAL_MEDIA_ROOT) {
+      await mkdir(join(process.env.AP_LOCAL_MEDIA_ROOT, "uploads"), {
+        recursive: true,
       });
+      await writeFile(join(process.env.AP_LOCAL_MEDIA_ROOT, path), bytes);
+      return { path };
+    }
+    const { error } = await db.storage.from("catalog").upload(path, bytes, {
+      contentType: "image/webp",
+      cacheControl: "31536000",
+    });
     if (error && !/already exists/i.test(error.message))
       return { error: "Error al subir la imagen." };
     return { path };

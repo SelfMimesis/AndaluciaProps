@@ -10,6 +10,10 @@ test-results/
 *.tsbuildinfo
 *.log
 .tools/
+.local/
+.agents/skills/
+presentacion/
+src/app/fonts/*Trial*.woff2
 data/images/
 data/migration/raw/
 data/migration/work/

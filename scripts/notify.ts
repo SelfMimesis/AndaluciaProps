@@ -24,7 +24,7 @@ async function main() {
   const { data, error } = await db
     .from("notification_outbox")
     .select(
-      "id,recipient,rental_requests(id,production,pickup,due,customers(email))",
+      "id,recipient,rental_requests(id,production,request_items(item_name,quantity,pickup,due),customers(email))",
     )
     .is("sent_at", null)
     .order("created_at")
@@ -38,8 +38,14 @@ async function main() {
         rental_requests: z.object({
           id: z.uuid(),
           production: z.string(),
-          pickup: z.string(),
-          due: z.string(),
+          request_items: z.array(
+            z.object({
+              item_name: z.string(),
+              quantity: z.number(),
+              pickup: z.string(),
+              due: z.string(),
+            }),
+          ),
           customers: z.object({ email: z.email() }),
         }),
       }),
@@ -66,8 +72,10 @@ async function main() {
         text: [
           "Solicitud " + r.id,
           r.production,
-          "Recogida: " + r.pickup,
-          "Devolución: " + r.due,
+          ...r.request_items.map(
+            (i) =>
+              `${i.quantity} × ${i.item_name} · Recogida ${i.pickup} · Devolución ${i.due}`,
+          ),
           e.recipient === "customer"
             ? "Revisaremos las piezas y confirmaremos su disponibilidad."
             : "Consulta la solicitud en el panel de administración.",

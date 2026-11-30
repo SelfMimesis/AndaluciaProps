@@ -1,3 +1,5 @@
+storeDir: .tools/pnpm-store
 allowBuilds:
   sharp: true
   esbuild: true
+  '@embedded-postgres/windows-x64': true

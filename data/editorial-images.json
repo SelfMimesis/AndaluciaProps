@@ -1,0 +1,101 @@
+{
+  "sergio": {
+    "src": "/editorial/sergio.webp",
+    "alt": "Sergio Mauriño, maestro carpintero de Andalucía Props",
+    "caption": "Sergio Mauriño",
+    "sourcePage": "https://andaluciaprops.es/about/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2025/12/Sergio_th.jpg",
+    "width": 750,
+    "height": 750,
+    "sha256": "dcc85ccaca8f8d4bf10f46f617eb016e9c494cab693a913796882393eb71a1c1",
+    "sourceSha256": "176c212b69a669094ef4c8ac9d254ae155774d4769fef067f66f53990ed31128"
+  },
+  "nuria": {
+    "src": "/editorial/nuria.webp",
+    "alt": "Nuria, decoradora de Andalucía Props",
+    "caption": "Nuria",
+    "sourcePage": "https://andaluciaprops.es/about/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2025/12/Nuria_th.jpg",
+    "width": 750,
+    "height": 750,
+    "sha256": "88e40cceb5c761fc60ac8a52853b1dee0c44dbf49afb13037d5aba98b3f905e0",
+    "sourceSha256": "f5049dafc3e439fba13193243c5254ba9b8ce8624fa1e9d8ef11d60e58fec0b8"
+  },
+  "vanesa": {
+    "src": "/editorial/vanesa.webp",
+    "alt": "Vanesa de la Haza, directora de arte de Andalucía Props",
+    "caption": "Vanesa de la Haza",
+    "sourcePage": "https://andaluciaprops.es/about/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2025/12/VANE.jpeg",
+    "width": 750,
+    "height": 684,
+    "sha256": "7a1a813191977b8de0b1392da90f1dae8067eac6d3099c7931f61d2bcbc95787",
+    "sourceSha256": "3271f53e289d296857c7c0536fa841606a589557a6a86c5fd6c54e8ce406a0e5"
+  },
+  "set": {
+    "src": "/editorial/set.webp",
+    "alt": "Plató con un fondo blanco, focos, cámaras y el equipo de rodaje",
+    "caption": "Un plató entre focos y cámaras",
+    "sourcePage": "https://andaluciaprops.es/portfolio/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2026/01/PHOTO-2023-01-27-18-53-19.jpg",
+    "width": 1600,
+    "height": 900,
+    "sha256": "3af7b4bf742f338b263ec7d7f6b162ea0f55f515067a74193755ebb9a4a9d254",
+    "sourceSha256": "f2e19aa999d751ea2a6918d268e969ffa3a7e0ca8245a6982f05832be14656fd"
+  },
+  "props": {
+    "src": "/editorial/props.webp",
+    "alt": "Dos personas entre estanterías y cajas de cartón en una escena iluminada",
+    "caption": "Entre cajas y estanterías",
+    "sourcePage": "https://andaluciaprops.es/portfolio/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2026/01/PHOTO-2023-01-27-18-47-35.jpg",
+    "width": 1600,
+    "height": 900,
+    "sha256": "a11e290fdd013a03a5e00a10bebecb7f37af34f3c7ac1e13c67fc018a72f60fd",
+    "sourceSha256": "04fb8d0d5aeda91f2239b036464abaec7c2134db8fb97ac066080ac315c65dc3"
+  },
+  "exterior": {
+    "src": "/editorial/exterior.webp",
+    "alt": "Cabaña de madera y embarcación desgastada en un paisaje abierto",
+    "caption": "Un exterior de madera y tierra",
+    "sourcePage": "https://andaluciaprops.es/portfolio/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2026/01/IMG-20160318-WA0009.jpg",
+    "width": 1600,
+    "height": 899,
+    "sha256": "1c389e9d281db11766c9540e5414afef37a221ebee2f0b92ab38866492806635",
+    "sourceSha256": "ad88ee2757e125e5589a61e9dbd9bcbea3661ba0ab7d83165b8e9ed7a629e5fe"
+  },
+  "interior": {
+    "src": "/editorial/interior.webp",
+    "alt": "Interior con un armario de madera, una mesa cubierta de objetos y una cama al fondo",
+    "caption": "Un interior amueblado",
+    "sourcePage": "https://andaluciaprops.es/portfolio/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2026/01/2017-08-06-PHOTO-00002729.jpg",
+    "width": 1600,
+    "height": 900,
+    "sha256": "d26b020b623e76e203ca917c0ddb4ad3a02eff53389e0fff0acefb9d84141bbc",
+    "sourceSha256": "00eae1a3f2d5e13b9cfb4402e9601f56577e7f7a43f1e17f8fefd990740aaeea"
+  },
+  "monitors": {
+    "src": "/editorial/monitors.webp",
+    "alt": "Televisores de tubo y luces de colores en un interior con cortinas",
+    "caption": "Una instalación de televisores",
+    "sourcePage": "https://andaluciaprops.es/portfolio/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2026/01/PHOTO-2021-03-15-23-08-35.jpg",
+    "width": 1024,
+    "height": 768,
+    "sha256": "b8ec1a1986f23133b5a2dd3e56ffd78b79a4d3529d2324a5dc17607bc6e475fa",
+    "sourceSha256": "d0d07c5a2c3b16f7f05be2f9143b8002b10d03b4b609b98e5df87295e590c352"
+  },
+  "blue-room": {
+    "src": "/editorial/blue-room.webp",
+    "alt": "Interior nocturno iluminado en azul, con sillas y una figura al fondo",
+    "caption": "Una escena en azul",
+    "sourcePage": "https://andaluciaprops.es/portfolio/",
+    "sourceImage": "https://andaluciaprops.es/wp-content/uploads/2026/01/8-4.jpg",
+    "width": 1680,
+    "height": 945,
+    "sha256": "9ea8e4124819717edebc8cd1ffb7b77c6154ea696723303c1087fddd45683c04",
+    "sourceSha256": "f0ba6f857062ac7bf68fc1b35687db646d86bbbf48b798f579ba47e8ac8fa9b1"
+  }
+}

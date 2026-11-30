@@ -34,6 +34,6 @@ La cabecera sitúa búsqueda y contacto junto al acceso al catálogo. La portada
 
 ## Composición para Andalucía Props
 
-La dirección visual procede de la paleta y la tipografía del encargo. Instrument Serif da jerarquía a los titulares. Manrope permite leer referencias, dimensiones y controles compactos. Una fotografía editorial acreditada puede ocupar la portada. En los listados interesa poder comparar siluetas y proporciones dentro de marcos consistentes. La ficha debe permitir ver la fotografía completa y ampliarla.
+La paleta procede del encargo. La revisión del catálogo adopta los filtros laterales y la prioridad de la fotografía estudiados en RIALTO. Los titulares utilizan Instrument Serif en redonda. Manrope permite leer referencias, dimensiones y controles compactos. [Estudio de RIALTO y decisiones del catálogo](RIALTO.md)
 
 Quedan por validar visualmente los recortes con material real, la densidad adecuada de la cuadrícula en cada ancho y el acceso al menú y los filtros con teclado y en móvil. El análisis de los HTML de referencia no mide sus tamaños de fuente computados, sus tiempos de respuesta percibidos ni su accesibilidad global.

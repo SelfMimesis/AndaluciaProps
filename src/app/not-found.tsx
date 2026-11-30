@@ -4,7 +4,7 @@ export default function Missing() {
     <main id="contenido" className="section inner">
       <p className="eyebrow">404</p>
       <h1>
-        Pieza fuera de <em>escena.</em>
+        Pieza fuera de escena.
       </h1>
       <Link href="/catalogo" className="darkbutton">
         Explorar el catálogo

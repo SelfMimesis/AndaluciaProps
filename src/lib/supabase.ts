@@ -3,31 +3,25 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { redirect } from "next/navigation";
 
-export const configured = Boolean(
-  process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-);
+import { serviceUrl, serviceKey } from "./connection";
+export const configured = Boolean(serviceUrl && serviceKey);
 export async function database() {
   if (!configured)
     throw new Error("Configura Supabase para acceder al servicio.");
   const jar = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll: () => jar.getAll(),
-        setAll(values) {
-          try {
-            for (const { name, value, options } of values)
-              jar.set(name, value, options);
-          } catch {
-            /* Server Components delegate session refresh to the proxy. */
-          }
-        },
+  return createServerClient(serviceUrl!, serviceKey!, {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll(values) {
+        try {
+          for (const { name, value, options } of values)
+            jar.set(name, value, options);
+        } catch {
+          /* Server Components delegate session refresh to the proxy. */
+        }
       },
     },
-  );
+  });
 }
 export async function requireStaff() {
   if (!configured) redirect("/acceso?panel=1");

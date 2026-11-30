@@ -49,7 +49,9 @@ async function main() {
       String(assignments.find((c) => c.name === n)!.id),
     ),
     tags: p.tags,
-    attributes: {},
+    attributes: Object.fromEntries(
+      Object.entries(p.attributes).map(([k, v]) => [k, String(v).split(", ")]),
+    ),
     dimensions: null,
     quantity: p.stock,
     price: null,

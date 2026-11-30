@@ -1,0 +1,123 @@
+.panel {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  inset-inline: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--green);
+  background: var(--paper);
+}
+:global(html):has(.panel) {
+  overflow: hidden;
+}
+.sheet {
+  height: 100%;
+  padding-top: var(--nav-height);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+}
+.search button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  padding: 12px var(--gutter) max(16px, env(safe-area-inset-bottom));
+}
+.links {
+  display: grid;
+  justify-items: start;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  background: var(--green);
+  color: var(--paper);
+  font-size: 18px;
+  font-weight: 650;
+}
+.account svg:last-child {
+  margin-left: auto;
+}
+.account:hover {
+  background: #294436;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font: 500 clamp(23px, 4vw, 32px)/1.15 var(--sans);
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.links a[aria-current],
+.links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.bottom {
+  margin-top: auto;
+  padding-top: 28px;
+}
+.contact {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  color: var(--paper);
+  background: var(--green);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%
+  );
+}
+.contact:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--clay);
+}
+.search {
+  display: flex;
+  align-items: center;
+  border-block: 1px solid var(--rule);
+  margin-top: 14px;
+}
+.search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 10px 2px;
+}
+.utilities {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.utilities a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

@@ -1,13 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { editorial, sample } from "@/features/catalog/repository";
+import { editorial } from "@/features/catalog/repository";
+import { getSettings } from "@/features/editorial/settings";
 const titles: Record<string, string> = {
-  nosotros: "Nosotros",
-  portfolio: "Proyectos",
-  contacto: "Contacto",
   novedades: "Novedades",
   privacidad: "Privacidad",
+  legal: "Legal",
 };
 export async function generateMetadata({
   params,
@@ -24,53 +23,28 @@ export default async function Section({
 }) {
   const { section } = await params;
   if (!Object.hasOwn(titles, section)) notFound();
-  const content =
-    section === "portfolio" || section === "novedades"
-      ? await editorial(section === "portfolio" ? "projects" : "news")
-      : [];
-  const { hero } = await sample();
+  const { value: company } = await getSettings();
+  const content = section === "novedades" ? await editorial("news") : [];
   return (
     <section className="section inner editorial">
       <p className="eyebrow">
         <span /> ANDALUCÍA PROPS
       </p>
       <h1>{titles[section]}</h1>
-      {section === "contacto" && (
-        <>
-          <h3>Almacén de Utrera</h3>
+      {section === "legal" && (
+        <nav aria-label="Documentos legales">
           <p>
-            Colada de Piedra Hincada, s/n
-            <br />
-            41710 Utrera, Sevilla
+            <a className="underline" href="https://andaluciaprops.es/politica-de-cookies/">
+              Política de cookies
+            </a>
           </p>
-          <a className="contactlink" href="mailto:info@andaluciaprops.es">
-            info@andaluciaprops.es
-          </a>
-          <a className="contactlink" href="tel:+34686940662">
-            +34 686 940 662
-          </a>
-          <a
-            className="contactlink"
-            href="https://www.instagram.com/andaluciaprops/"
-          >
-            Instagram ↗
-          </a>
-        </>
-      )}
-      {section === "nosotros" && (
-        <>
           <p>
-            Andalucía Props alquila mobiliario, atrezzo y elementos de
-            ambientación para cine, televisión, publicidad, teatro y eventos
-            desde su almacén en Utrera.
+            <a className="underline" href="https://andaluciaprops.es/terminos-y-condiciones/">
+              Términos y condiciones
+            </a>
           </p>
-          {hero && (
-            <Image src={hero.src} alt={hero.alt} width={1040} height={540} />
-          )}
-          <Link className="textlink" href="/contacto">
-            Contactar con el equipo ↗
-          </Link>
-        </>
+          <p><Link className="underline" href="/privacidad">Privacidad</Link></p>
+        </nav>
       )}
       {section === "privacidad" && (
         <>
@@ -82,20 +56,12 @@ export default async function Section({
           </p>
           <p>
             Para consultar o solicitar la eliminación de tus datos, escribe a{" "}
-            <a className="underline" href="mailto:info@andaluciaprops.es">
-              info@andaluciaprops.es
+            <a className="underline" href={"mailto:" + company.email}>
+              {company.email}
             </a>
             .
           </p>
         </>
-      )}
-      {section === "portfolio" && !content.length && hero && (
-        <figure>
-          <Image src={hero.src} alt={hero.alt} width={1040} height={600} />
-          <figcaption>
-            Fotografía del archivo de producciones de Andalucía Props.
-          </figcaption>
-        </figure>
       )}
       {section === "novedades" && !content.length && (
         <>

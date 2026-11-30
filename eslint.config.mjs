@@ -8,6 +8,7 @@ export default defineConfig([
     ".next/**",
     "next-env.d.ts",
     ".tools/**",
+    ".local/**",
     "test-results/**",
     "data/**",
   ]),

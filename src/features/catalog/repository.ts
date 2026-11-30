@@ -8,6 +8,7 @@ import {
   productSchema,
   normalize,
   categoryParts,
+  attributeValues,
   type Product,
   type Query,
 } from "./model";
@@ -32,10 +33,13 @@ export async function search(
 ): Promise<{ products: Product[]; total: number }> {
   if (configured) {
     const db = await database();
-    const { data, error } = await db.rpc("search_catalog", {
+    const { data, error } = await db.rpc("browse_catalog", {
       term: q.q,
       category: q.category,
       facets: q.facets,
+      chosen_tags: q.tags,
+      pickup: q.pickup || null,
+      due: q.due || null,
       ordering: q.sort,
       page_no: q.page,
       page_size: size,
@@ -52,7 +56,11 @@ export async function search(
         p.categories.some(
           (c) => c === q.category || categoryParts(c).includes(q.category),
         )) &&
-      Object.entries(q.facets).every(([k, v]) => p.attributes[k] === v) &&
+      !q.pickup &&
+      (!q.tags.length || q.tags.some((t) => p.tags.includes(t))) &&
+      Object.entries(q.facets).every(([k, values]) =>
+        values.some((v) => attributeValues(p.attributes[k]).includes(v)),
+      ) &&
       normalize(
         [
           p.sku,
@@ -91,22 +99,22 @@ export const getProduct = cache(async (slug: string) => {
 export const filters = cache(async () => {
   if (configured) {
     const db = await database();
-    const [c, f] = await Promise.all([
-      db.from("categories").select("name").order("position").order("name"),
-      db.rpc("catalog_facets"),
-    ]);
-    if (c.error || f.error)
-      throw Error("No se han podido consultar los filtros.");
-    return {
-      categories: c.data.map((v) => String(v.name)),
-      facets: z.record(z.string(), z.array(z.string())).parse(f.data),
-    };
+    const { data, error } = await db.rpc("catalog_filter_options");
+    if (error) throw Error("No se han podido consultar los filtros.");
+    return z
+      .object({
+        categories: z.array(z.string()),
+        tags: z.array(z.string()),
+        facets: z.record(z.string(), z.array(z.string())),
+      })
+      .parse(data);
   }
   const { products } = await sample();
   const facets: Record<string, string[]> = {};
   for (const p of products)
-    for (const [k, v] of Object.entries(p.attributes))
-      if (v && !(facets[k] ??= []).includes(v)) facets[k].push(v);
+    for (const [k, val] of Object.entries(p.attributes))
+      for (const v of attributeValues(val))
+        if (!(facets[k] ??= []).includes(v)) facets[k].push(v);
   return {
     categories: [
       ...new Set(
@@ -116,6 +124,9 @@ export const filters = cache(async () => {
       ),
     ],
     facets,
+    tags: [...new Set(products.flatMap((p) => p.tags))].sort((a, b) =>
+      a.localeCompare(b, "es"),
+    ),
   };
 });
 export async function neighbors(slug: string) {

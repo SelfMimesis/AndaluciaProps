@@ -14,20 +14,34 @@ const line = z.object({
   quantity: z.number().int().min(1).max(9999),
 });
 export type Line = z.infer<typeof line>;
-const selection = z.object({
-  items: z.array(line).max(200),
-  pickup: z.string(),
-  due: z.string(),
-  notes: z.string(),
-  production: z.string(),
-  transport: z.boolean(),
-  submission: z.string(),
+const datedLine = line.extend({
+  key: z.string().optional(),
+  pickup: z.string().optional(),
+  due: z.string().optional(),
 });
+const selection = z
+  .object({
+    items: z.array(datedLine).max(200),
+    pickup: z.string().optional(),
+    due: z.string().optional(),
+    notes: z.string(),
+    production: z.string(),
+    coupon: z.string().optional(),
+    transport: z.boolean(),
+    submission: z.string(),
+  })
+  .transform(({ pickup, due, items, ...details }) => ({
+    ...details,
+    items: items.map((item) => ({
+      ...item,
+      key: item.key ?? item.id,
+      pickup: item.pickup ?? pickup ?? "",
+      due: item.due ?? due ?? "",
+    })),
+  }));
 type Cart = z.infer<typeof selection>;
 const initial: Cart = {
   items: [],
-  pickup: "",
-  due: "",
   notes: "",
   production: "",
   transport: false,
@@ -89,18 +103,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const change = (patch: Partial<Cart>) =>
     set((c) => ({ ...c, ...patch, submission: crypto.randomUUID() }));
   const add = (item: Line, dates?: { pickup: string; due: string }) =>
-    set((c) => ({
-      ...c,
-      ...(dates?.pickup ? dates : {}),
-      submission: crypto.randomUUID(),
-      items: c.items.some((i) => i.id === item.id)
+    set((c) => {
+      const period = dates ?? { pickup: "", due: "" };
+      const match = c.items.find(
+        (i) =>
+          i.id === item.id &&
+          i.pickup === period.pickup &&
+          i.due === period.due,
+      );
+      const items = match
         ? c.items.map((i) =>
-            i.id === item.id
+            i.key === match.key
               ? { ...i, quantity: Math.min(9999, i.quantity + item.quantity) }
               : i,
           )
-        : [...c.items, item].slice(0, 200),
-    }));
+        : [...c.items, { ...item, ...period, key: crypto.randomUUID() }];
+      return { ...c, items, submission: crypto.randomUUID() };
+    });
   return (
     <CartContext.Provider
       value={{

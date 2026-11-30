@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/supabase";
@@ -28,7 +29,7 @@ export default async function ProductEditor({
     const result = await db
       .from("products")
       .select(
-        "*, inventory(quantity,location,notes), product_images(storage_path,alt,position), product_categories(category_id),product_attributes(attribute_values(value,attributes(name)))",
+        "*, inventory(quantity,verified,location,notes), product_images(storage_path,alt,position), product_categories(category_id),product_attributes(attribute_values(value,attributes(name)))",
       )
       .eq("id", id)
       .maybeSingle();
@@ -47,6 +48,7 @@ export default async function ProductEditor({
         inventory: z
           .object({
             quantity: z.number().nullable(),
+            verified: z.boolean(),
             location: z.string().nullable(),
             notes: z.string().nullable(),
           })
@@ -86,6 +88,7 @@ export default async function ProductEditor({
       categories: parse.product_categories.map((c) => c.category_id),
       attributes: attrs,
       quantity: copy ? null : (parse.inventory?.quantity ?? null),
+      verified: !copy && !!parse.inventory?.verified,
       location: parse.inventory?.location || "",
       notes: parse.inventory?.notes || "",
       images: parse.product_images
@@ -113,6 +116,11 @@ export default async function ProductEditor({
             ? "Duplicar producto"
             : "Editar producto"}
       </h1>
+      {id !== "nuevo" && !copy && (
+        <Link className="textlink" href={"/admin/alquileres?pieza=" + id}>
+          Ver fechas de alquiler de esta pieza ↗
+        </Link>
+      )}
       <Editor initial={initial} categories={categories} />
       {log.length > 0 && (
         <details>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { saveProduct, uploadPhoto } from "@/app/(admin)/admin/actions";
+import { attributeValues } from "@/features/catalog/model";
 import {
   editorialSlug,
   type ProductInput,
@@ -28,8 +29,15 @@ export function Editor({
     [uploading, upload] = useState(false);
   const [attrs, attributes] = useState(
     Object.entries(initial.attributes)
+      .filter(([name]) => name !== "Material" && name !== "Color")
       .map(([k, v]) => k + " = " + v.join(", "))
       .join("\n"),
+  );
+  const [colors, setColors] = useState(
+    (initial.attributes.Color || []).join(", "),
+  );
+  const [materials, setMaterials] = useState(
+    (initial.attributes.Material || []).join(", "),
   );
   const router = useRouter();
   function move(from: number, to: number) {
@@ -54,6 +62,14 @@ export function Editor({
             .split(",")
             .map((s) => s.trim())
             .filter(Boolean);
+        }
+        for (const [key, value] of [
+          ["Color", colors],
+          ["Material", materials],
+        ]) {
+          const list = attributeValues(value);
+          if (list.length)
+            mapped[key] = [...new Set([...(mapped[key] || []), ...list])];
         }
         try {
           const r = await saveProduct({
@@ -121,11 +137,27 @@ export function Editor({
           </label>
         ))}
       </fieldset>
+      <div className="fields">
+        <label>
+          Colores del catálogo
+          <input
+            value={colors}
+            onChange={(e) => setColors(e.target.value)}
+            placeholder="Verde, marrón"
+          />
+        </label>
+        <label>
+          Materiales del catálogo
+          <input
+            value={materials}
+            onChange={(e) => setMaterials(e.target.value)}
+            placeholder="Madera, metal"
+          />
+        </label>
+      </div>
       <label>
-        Atributos{" "}
-        <small>
-          Una línea por atributo. Ejemplo de formato: Material = madera
-        </small>
+        Otros atributos{" "}
+        <small>Una línea por atributo. Por ejemplo, Estilo = Victoriano</small>
         <textarea value={attrs} onChange={(e) => attributes(e.target.value)} />
       </label>
       <label>
@@ -258,6 +290,16 @@ export function Editor({
             <input {...register("location")} />
           </label>
         </div>
+        <label>
+          <span className="checklabel">
+            <input type="checkbox" {...register("verified")} />
+            Existencias verificadas para el calendario público
+          </span>
+          <small>
+            Marca esta opción después del recuento físico. Hasta entonces, las
+            fechas aparecen como «Por confirmar».
+          </small>
+        </label>
         <label>
           Notas internas
           <textarea {...register("notes")} />

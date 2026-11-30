@@ -18,8 +18,14 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/BUTACA-0003.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Madera, Caña, Terciopelo",
+        "Estilo": "Victoriano"
+      },
+      "tags": [
+        "Floral",
+        "Tapizado"
+      ],
       "dimensions": {
         "length": null,
         "width": null,
@@ -45,8 +51,14 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/LAMPARAS-TECHO-0005.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Vidrio",
+        "Color": "Amarillo, Rosa"
+      },
+      "tags": [
+        "Floral",
+        "Pintado a mano"
+      ],
       "dimensions": {
         "length": null,
         "width": null,
@@ -72,8 +84,12 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/RECURSOS-0173.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Mimbre"
+      },
+      "tags": [
+        "Trenzado"
+      ],
       "dimensions": {
         "length": null,
         "width": null,
@@ -99,8 +115,14 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/1790706228498-7b1236bc-9956-41b9-a218-697dc3f5c451.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Metal",
+        "Color": "Dorado, Verde"
+      },
+      "tags": [
+        "Grabado",
+        "Envejecido"
+      ],
       "dimensions": {
         "length": null,
         "width": null,
@@ -126,8 +148,13 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/ACC-JARDIN-0047.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Madera",
+        "Color": "Verde"
+      },
+      "tags": [
+        "Pintura desgastada"
+      ],
       "dimensions": {
         "length": null,
         "width": null,
@@ -153,8 +180,12 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/BAR-COCINA-0060.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Metal, Cobre"
+      },
+      "tags": [
+        "Menaje"
+      ],
       "dimensions": {
         "length": null,
         "width": null,
@@ -180,8 +211,12 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/RECURSOS-0175.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Hierro"
+      },
+      "tags": [
+        "Arquitectónico"
+      ],
       "dimensions": {
         "length": null,
         "width": null,
@@ -207,8 +242,13 @@
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/RECURSOS-0172.jpeg"
         }
       ],
-      "attributes": {},
-      "tags": [],
+      "attributes": {
+        "Material": "Vidrio, Arpillera",
+        "Color": "Verde, Marrón"
+      },
+      "tags": [
+        "Damajuana"
+      ],
       "dimensions": {
         "length": null,
         "width": null,

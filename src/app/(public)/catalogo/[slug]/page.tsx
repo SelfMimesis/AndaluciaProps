@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CatalogReturn } from "@/components/public/catalog-navigation";
 import { getProduct, search, neighbors } from "@/features/catalog/repository";
-import { emptyQuery } from "@/features/catalog/model";
+import { emptyQuery, queryFrom, type Params } from "@/features/catalog/model";
 import { Gallery } from "@/components/public/gallery";
 import { SelectProduct } from "@/components/public/selection-controls";
 import { ProductCard } from "@/components/public/cards";
@@ -22,8 +22,12 @@ export async function generateMetadata({ params }: Props) {
       }
     : {};
 }
-export default async function Detail({ params }: Props) {
+export default async function Detail({
+  params,
+  searchParams,
+}: Props & { searchParams: Promise<Params> }) {
   const p = await getProduct((await params).slug);
+  const { pickup, due } = queryFrom(await searchParams);
   if (!p) notFound();
   const { products } = await search(
     { ...emptyQuery, category: p.categories[0] || "" },
@@ -64,6 +68,7 @@ export default async function Detail({ params }: Props) {
               ))}
           </dl>
           <SelectProduct
+            dates={pickup && due ? { pickup, due } : undefined}
             product={{
               id: p.id,
               slug: p.slug,

@@ -41,3 +41,11 @@ Se verificó la apertura y decodificación de cada original, se aplicó su orien
 - `data/images/` conserva los originales locales fuera de Git. `public/sample/` incluye únicamente las copias destinadas a esta primera versión navegable.
 
 Se recuperaron ocho de las doce fichas observadas en las consultas limitadas. El recuento total del inventario, la descarga masiva y la verificación de derechos de reutilización para publicación siguen pendientes. La muestra se preparó en local y su informe registra cero productos importados en Supabase.
+
+## Fuentes de Nosotros, Proyectos y Contacto
+
+- **Equipo y servicios.** Los nombres, oficios y trayectorias de Sergio Mauriño, Nuria y Vanesa de la Haza proceden de la presentación de la empresa. En la portada se describen el alquiler, la construcción efímera y el servicio de entrega y recogida en Andalucía. [Equipo original](https://andaluciaprops.es/about/) · [Servicios](https://andaluciaprops.es/)
+- **Proyectos.** La galería reúne seis fotografías de la empresa. Los pies identifican elementos visibles de cada escena. El original describe los sectores en los que trabaja y no asocia estas imágenes con títulos de producciones, autores o clientes específicos. [Portfolio original](https://andaluciaprops.es/portfolio/)
+- **Contacto.** El cuerpo de la página publica el correo `info@andaluciaprops.es` y el teléfono +34 686 940 662. El pie invita a pedir cita. El enlace de ruta de la nueva web usa el punto del mapa original, 37.175944, −5.766639. [Contacto original](https://andaluciaprops.es/contacto/)
+- **Fotografías.** El [manifiesto editorial](../../data/editorial-images.json) registra la URL de la página y de la imagen original, las dimensiones WebP y los hashes del original y de la copia. Los tres retratos y las seis escenas se sirven desde `public/editorial`.
+- **Referencias de diseño.** De Oggetti tomamos la prioridad visual de las fotografías. De Somos Cuadratura, la presentación del equipo a través de sus oficios. En Contacto, la acción principal cambia según la necesidad de producción, como ocurre en las guías de petición y alquiler del sector. [Oggetti](https://oggetti.es/) · [Somos Cuadratura](https://somoscuadratura.com/quienes-somos/) · [Guía de Propa](https://propa.art/es/como-ordenar-el-espanol/)

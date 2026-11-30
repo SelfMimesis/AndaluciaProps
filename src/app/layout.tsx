@@ -17,6 +17,15 @@ const editorial = localFont({
   display: "swap",
   adjustFontFallback: "Times New Roman",
 });
+const junicode = localFont({
+  src: [
+    { path: "./fonts/Junicode.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/Junicode-Italic.ttf", weight: "400", style: "italic" },
+  ],
+  variable: "--font-junicode",
+  display: "swap",
+  adjustFontFallback: false,
+});
 const manrope = localFont({
   src: "../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
   weight: "200 800",
@@ -25,6 +34,7 @@ const manrope = localFont({
   adjustFontFallback: "Arial",
 });
 import "@/styles/global.css";
+import "@/styles/rental.css";
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
@@ -43,7 +53,7 @@ export const metadata: Metadata = {
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
     <html
-      className={editorial.variable + " " + manrope.variable}
+      className={[editorial.variable, junicode.variable, manrope.variable].join(" ")}
       lang="es"
       data-scroll-behavior="smooth"
     >
