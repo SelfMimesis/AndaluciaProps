@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDown, Pause, Play, CalendarDays, ShoppingBag, Send, MessagesSquare, Check } from "lucide-react";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const steps = [
   { icon: ShoppingBag, title: "Selecciona las piezas", text: "Explora el catálogo y añade las cantidades que necesitas." },
@@ -34,6 +35,7 @@ export function Hero({
   useLayoutEffect(() => {
     const hero = ref.current;
     if (!hero) return;
+    gsap.registerPlugin(ScrollTrigger);
     const motion = gsap.matchMedia();
     motion.add("(prefers-reduced-motion: no-preference)", () => {
       const tl = gsap.timeline({ defaults: { ease: "power3.out", clearProps: "transform,opacity,clipPath" } });
@@ -50,6 +52,25 @@ export function Hero({
         .from(".guide-text", { x: 14, opacity: 0, stagger: 0.23, duration: 0.55 }, 0.48);
       const cards = hero.closest("main")?.querySelectorAll("#categorias .categorycard");
       if (cards?.length) tl.from(cards, { y: 16, opacity: 0, stagger: 0.07, duration: 0.65 }, 0.55);
+
+      gsap.to(".hero-media", {
+        yPercent: 22,
+        ease: "none",
+        scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+      });
+      const title = hero.querySelector("h1")!;
+      const header = document.querySelector(".site-header");
+      const headerHeight = () => header?.getBoundingClientRect().height ?? 0;
+      gsap.fromTo(title, { filter: "blur(0px)" }, {
+        filter: "blur(8px)",
+        ease: "sine.inOut",
+        scrollTrigger: {
+          trigger: title,
+          start: () => `clamp(top ${headerHeight() + title.offsetHeight * 0.45}px)`,
+          end: () => `bottom ${headerHeight()}px`,
+          scrub: true,
+        },
+      });
     }, hero);
     motion.add("(pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
       const main = hero.closest("main");
@@ -95,29 +116,31 @@ export function Hero({
   }, []);
   return (
     <div className="hero" ref={ref}>
-      {photo && (
-        <Image
-          src={photo.src}
-          alt={photo.alt}
-          fill
-          preload
-          sizes="100vw"
-          className="heroimage"
-        />
-      )}
-      <video
-        ref={video}
-        className="hero-video"
-        muted
-        playsInline
-        loop
-        preload="none"
-        aria-hidden="true"
-        onPlaying={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-      >
-        <source src="/video/portada.mp4" type="video/mp4" />
-      </video>
+      <div className="hero-media">
+        {photo && (
+          <Image
+            src={photo.src}
+            alt={photo.alt}
+            fill
+            preload
+            sizes="100vw"
+            className="heroimage"
+          />
+        )}
+        <video
+          ref={video}
+          className="hero-video"
+          muted
+          playsInline
+          loop
+          preload="none"
+          aria-hidden="true"
+          onPlaying={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        >
+          <source src="/video/portada.mp4" type="video/mp4" />
+        </video>
+      </div>
       <div className="hero-shade" />
       <div className="hero-copy">
         <p className="eyebrow light">

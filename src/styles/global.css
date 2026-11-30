@@ -277,10 +277,15 @@ header {
   background: #333d34;
   overflow: hidden;
 }
+.hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  isolation: isolate;
+}
 .heroimage {
   object-fit: cover;
   object-position: center 54%;
-  z-index: -3;
 }
 .hero-shade {
   position: absolute;
@@ -295,7 +300,6 @@ header {
   height: 100%;
   object-fit: cover;
   object-position: center 54%;
-  z-index: -3;
 }
 .hero .hero-playback { right: calc(var(--gutter) + 52px); }
 @media (prefers-reduced-motion: reduce) {

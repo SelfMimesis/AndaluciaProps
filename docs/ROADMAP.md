@@ -21,6 +21,8 @@ Las selecciones guardadas por versiones anteriores heredan sus fechas iniciales 
 
 La guía de portada empieza por seleccionar piezas y después elegir fechas. GSAP coordina la entrada del menú, las dos líneas del titular, la guía y las categorías. Con movimiento reducido, la página se presenta directamente y los saltos internos son inmediatos.
 
+Al desplazarse por la portada, el vídeo y su fotografía de respaldo avanzan más despacio que el contenido. «Objetos con historia» se desenfoca progresivamente al acercarse a la cabecera fija y recupera la nitidez al volver arriba. Las instrucciones y los controles siguen legibles. Ambos efectos respetan el ajuste de movimiento reducido.
+
 La cabecera y sus desplegables usan cristal sobre el banner de inicio. GSAP los lleva al verde corporativo durante el scroll. En las páginas interiores se muestran en verde sólido. Los saltos internos dejan espacio para el menú.
 
 La portada superpone el menú y una guía de cinco pasos sobre el vídeo facilitado `202611301619-e13cefe1-0a7c-44fa-99b0-544202531418.mp4`. El bucle usa un fundido. Con movimiento reducido se presentan la fotografía y la guía estática.
