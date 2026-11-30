@@ -20,7 +20,6 @@ export default async function Layout({
             ["Categorías", "/admin/categorias"],
             ["Solicitudes", "/admin/solicitudes"],
             ["Agenda de alquileres", "/admin/alquileres"],
-            ["Descuentos", "/admin/descuentos"],
             ["Contenidos", "/admin/contenidos"],
             ["Datos de la empresa", "/admin/ajustes"],
           ].map(([name, url]) => (

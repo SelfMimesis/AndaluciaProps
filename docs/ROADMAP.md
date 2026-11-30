@@ -41,6 +41,8 @@ El catálogo adopta las proporciones de las capturas de Rialto. La columna de fi
 
 Hasta 960 px, el botón de tres líneas abre el menú. El fondo claro baja desde el borde superior de la pantalla y el logotipo, fijo en la cabecera, transiciona a verde oscuro al paso del fondo. Los enlaces empiezan debajo de la barra con «Mi cuenta» como primer acceso destacado. La selección sigue accesible en la barra y el contacto y la búsqueda quedan al pie del menú. La animación respeta la preferencia de movimiento reducido.
 
+Los códigos de descuento están pausados en la selección, la emisión de presupuestos y el panel. PostgreSQL conserva los importes históricos y rechaza códigos al emitir presupuestos nuevos.
+
 1. Crear la cuenta del propietario con el configurador de Windows. Para staging, preparar el Supabase de destino y contrastar Auth, Storage, SMTP y la importación antes de su uso público.
 2. Pedir al almacén que revise las asociaciones, la jerarquía, el contenido de las fichas y el dato de existencias. Validar edición de fotografías desde un teléfono.
 3. Validar tarifas, descuentos, transporte, impuestos y márgenes del almacén con una producción real. Verificar la recepción en el correo externo de las cuentas al preparar staging.

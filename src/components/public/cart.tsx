@@ -167,14 +167,6 @@ export function Cart({
             onChange={(e) => change({ notes: e.target.value })}
           />
         </label>
-        <label>
-          Código de descuento (opcional)
-          <input
-            value={cart.coupon || ""}
-            maxLength={40}
-            onChange={(e) => change({ coupon: e.target.value.toUpperCase() })}
-          />
-        </label>
         <p className="hint">
           El equipo confirmará la disponibilidad al revisar tu solicitud.
         </p>

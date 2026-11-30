@@ -6,7 +6,6 @@ const schema = z.object({
   production: z.string().trim().min(1).max(240),
   notes: z.string().max(3000),
   transport: z.boolean(),
-  coupon: z.string().trim().max(40).optional(),
   items: z
     .array(
       z

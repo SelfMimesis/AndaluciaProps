@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-test("registro, conversación, cupón y alquiler completo con dos cuentas", async ({
+test("registro, conversación y alquiler completo con dos cuentas", async ({
   browser,
   page,
   request,
@@ -65,15 +65,7 @@ test("registro, conversación, cupón y alquiler completo con dos cuentas", asyn
     await admin.getByRole("button", { name: "Guardar producto" }).click();
     await expect(admin).toHaveURL(/\/admin\/productos$/);
     await admin.goto("/admin/descuentos");
-    const newCoupon = admin
-      .getByRole("button", { name: "Crear descuento" })
-      .locator("xpath=ancestor::form");
-    await newCoupon.getByLabel("Código", { exact: true }).fill("QA" + key);
-    await newCoupon.getByLabel("Valor del descuento").fill("10");
-    await newCoupon.getByRole("button", { name: "Crear descuento" }).click();
-    await expect(
-      admin.locator("summary").filter({ hasText: ("QA" + key).toUpperCase() }),
-    ).toBeVisible();
+    await expect(admin).toHaveURL(/\/admin$/);
     await page.goto("/catalogo/pieza-qa-" + key);
     await expect(
       page.getByRole("button", { name: /, Disponible$/ }).first(),
@@ -100,7 +92,7 @@ test("registro, conversación, cupón y alquiler completo con dos cuentas", asyn
       "2035-02-01",
     );
     await expect(lines.last().getByLabel("Recogida")).toHaveValue("2035-02-08");
-    await page.getByLabel("Código de descuento").fill("QA" + key);
+    await expect(page.getByLabel("Código de descuento")).toHaveCount(0);
     await page.getByRole("link", { name: "Crear cuenta para enviar" }).click();
     await page.getByLabel("Correo electrónico").fill(email);
     await page.getByLabel("Contraseña").fill(pw);
@@ -163,7 +155,7 @@ test("registro, conversación, cupón y alquiler completo con dos cuentas", asyn
     await admin
       .getByRole("button", { name: "Enviar presupuesto al cliente" })
       .click();
-    await expect(admin.locator(".offer h2")).toContainText("108,90");
+    await expect(admin.locator(".offer h2")).toContainText("121,00");
     await page.reload();
     await expect(page.locator(".msg-staff")).toContainText("a las diez");
     await page.getByRole("button", { name: "Aceptar presupuesto" }).click();
@@ -225,7 +217,7 @@ test("registro, conversación, cupón y alquiler completo con dos cuentas", asyn
     await expect(
       page.getByRole("heading", { name: "Presupuesto de alquiler" }),
     ).toBeVisible();
-    await expect(page.locator(".quote-sheet")).toContainText("108,90");
+    await expect(page.locator(".quote-sheet")).toContainText("121,00");
     await expect(page.locator(".quote-sheet .period-note")).toHaveCount(2);
     await page.goto("/contacto");
     await page.getByRole("link", { name: /Pedir cita en la web/ }).click();

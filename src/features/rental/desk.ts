@@ -91,7 +91,6 @@ const ticketSchema = z.object({
   due: z.string(),
   transport: z.boolean(),
   notes: z.string().nullable(),
-  requested_coupon: z.string().nullable(),
   customers: z.object({ email: z.string() }),
   request_items: z.array(line),
   quotes: z.array(offer),
@@ -103,7 +102,7 @@ export async function getTicket(id: string, staff: boolean, page: number) {
   let query = db
     .from("rental_requests")
     .select(
-      "id,kind,production,status,pickup,due,transport,notes,requested_coupon,customers!inner(email,user_id),request_items(line_id,pickup,due,product_id,item_name,item_sku,quantity),quotes(id,status,issued_at,valid_until,snapshot,quote_items(id,pickup,due,name,quantity,unit_price),reservations(id,status))",
+      "id,kind,production,status,pickup,due,transport,notes,customers!inner(email,user_id),request_items(line_id,pickup,due,product_id,item_name,item_sku,quantity),quotes(id,status,issued_at,valid_until,snapshot,quote_items(id,pickup,due,name,quantity,unit_price),reservations(id,status))",
     )
     .eq("id", id)
     .order("issued_at", { referencedTable: "quotes", ascending: false });

@@ -26,7 +26,6 @@ const selection = z
     due: z.string().optional(),
     notes: z.string(),
     production: z.string(),
-    coupon: z.string().optional(),
     transport: z.boolean(),
     submission: z.string(),
   })

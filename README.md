@@ -2,7 +2,7 @@
 
 Aplicación de alquiler de mobiliario y atrezzo para equipos de cine, televisión, publicidad, teatro y eventos. El visitante reúne piezas y fechas en una selección. El almacén revisa la solicitud antes de ofrecer un presupuesto y confirmar una reserva.
 
-En este equipo puedes llevar un alquiler completo desde la selección hasta la devolución. El catálogo, las cuentas, los mensajes, los cupones y las reservas se conservan al reiniciar.
+En este equipo puedes llevar un alquiler completo desde la selección hasta la devolución. El catálogo, las cuentas, los mensajes y las reservas se conservan al reiniciar.
 
 ## 1. Abrir la web en este equipo
 
@@ -46,7 +46,7 @@ Si el puerto 3000 ya está ocupado, puedes elegir otro con `pnpm dev --hostname 
 | [Contacto](http://127.0.0.1:3000/contacto) | Llamar al equipo, escribir con un dossier, pedir cita para visitar el almacén en Utrera y abrir la ruta en Google Maps |
 | [Novedades](http://127.0.0.1:3000/novedades) | Leer las noticias publicadas por el equipo |
 | [Mi cuenta](http://127.0.0.1:3000/cuenta) | Seguir solicitudes, responder presupuestos y hablar con el almacén |
-| [Panel del equipo](http://127.0.0.1:3000/admin) | Gestionar props, solicitudes, alquileres por fecha, descuentos, publicaciones y datos de empresa |
+| [Panel del equipo](http://127.0.0.1:3000/admin) | Gestionar props, solicitudes, alquileres por fecha, publicaciones y datos de empresa |
 
 ### Un recorrido de ejemplo
 
@@ -139,16 +139,16 @@ En la lista de productos puedes seleccionar filas de una página y cambiar su es
 
 | Paso | Qué hace el cliente o el equipo |
 | --- | --- |
-| Enviar solicitud | El cliente prepara piezas y fechas, inicia sesión y pulsa **Enviar solicitud**. Puede indicar un código de descuento y solicitar transporte |
+| Enviar solicitud | El cliente prepara piezas y fechas, inicia sesión y pulsa **Enviar solicitud**. Puede solicitar transporte |
 | Revisar | En **Solicitudes**, el almacén abre el expediente, comprueba las unidades disponibles por pieza, responde en la conversación y acepta o rechaza |
-| Presupuestar | Tras aceptar la solicitud, introduce el precio por unidad para **todo el periodo**, el transporte, el impuesto, la validez y el cupón. Los precios desconocidos se completan en ese momento |
+| Presupuestar | Tras aceptar la solicitud, introduce el precio por unidad para **todo el periodo**, el transporte, el impuesto y la validez. Los precios desconocidos se completan en ese momento |
 | Responder al presupuesto | El cliente entra en **Mi cuenta**, revisa los importes y acepta o rechaza. Ambas partes pueden imprimir la versión emitida o guardarla en PDF desde el navegador |
 | Confirmar reserva | El almacén pulsa **Confirmar reserva y comprobar stock**. PostgreSQL bloquea las filas de inventario y comprueba todas las unidades. Si alguna falla se conserva la solicitud y se informa del conflicto |
 | Entregar y devolver | En el expediente, pulsa **Registrar entrega** y después **Registrar devolución**. La **Agenda de alquileres** permite consultar días, intervalos y piezas. También se abre desde la ficha del prop |
 
 **Chat privado.** Cada solicitud y cada cita tienen su propia conversación. Los mensajes aparecen en la cuenta del cliente y en el panel, se actualizan con la página abierta y se conservan al salir. La lista de solicitudes muestra el último mensaje.
 
-**Descuentos.** En el panel, crea un código de porcentaje o importe fijo. Puedes añadir un subtotal mínimo, una caducidad, un máximo de usos o desactivarlo. El código se aplica al alquiler y se limita al subtotal de las piezas. Después se añaden el transporte y los impuestos. Emitir un presupuesto vigente consume un uso del cupón. Al rechazarlo, retirarlo o caducar sin aceptar, se libera el uso. Los presupuestos aceptados mantienen el uso. Retirar una versión permite emitir otra y pedir una nueva aceptación.
+Los presupuestos anteriores conservan el descuento con el que se emitieron. Los códigos están desactivados para las nuevas solicitudes y presupuestos.
 
 **Existencias.** Las ocho fichas de la muestra se importaron con cantidad desconocida. Para activar sus fechas disponibles, abre la pieza en **Productos → Datos internos del almacén**, indica las unidades físicas, marca **Existencias verificadas para el calendario público** y guarda. Una cantidad verificada de cero muestra todos los días sin disponibilidad. Desmarca la casilla para volver a mostrar «Por confirmar» durante un recuento.
 

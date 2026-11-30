@@ -18,9 +18,7 @@ export async function rentalAction(
     message:
       e.code === "P0001"
         ? e.message
-        : e.code === "23505"
-          ? "Ese código ya existe."
-          : "No se pudo guardar. Comprueba los datos y el estado actual.",
+        : "No se pudo guardar. Comprueba los datos y el estado actual.",
   });
   const db = ["message", "reply"].includes(action)
     ? (await clientSession()).db
@@ -47,6 +45,11 @@ export async function rentalAction(
       });
       break;
     case "quote": {
+      if (value("code"))
+        return {
+          ok: false,
+          message: "Los códigos de descuento están desactivados.",
+        };
       const prices = Object.fromEntries(
         [...f.entries()]
           .filter(([k]) => k.startsWith("price:"))
@@ -56,7 +59,6 @@ export async function rentalAction(
         ticket,
         offer: {
           prices,
-          code: value("code"),
           transport: value("transport"),
           tax: value("tax"),
           until: value("until"),
@@ -85,37 +87,6 @@ export async function rentalAction(
         step: value("step"),
       });
       break;
-    case "coupon": {
-      const id = value("id"),
-        input = z
-          .object({
-            code: z.string().regex(/^[A-Z0-9_-]{1,40}$/),
-            kind: z.enum(["percent", "fixed"]),
-            amount: z.number().positive().max(999999999),
-            minimum: z.number().min(0),
-            valid_until: z.iso.date().nullable(),
-            usage_limit: z.number().int().positive().nullable(),
-            active: z.boolean(),
-          })
-          .safeParse({
-            code: value("code").toUpperCase(),
-            kind: value("kind"),
-            amount: Number(value("amount")),
-            minimum: Number(value("minimum")),
-            valid_until: value("until") || null,
-            usage_limit: value("limit") ? Number(value("limit")) : null,
-            active: f.has("active"),
-          });
-      if (
-        !input.success ||
-        (input.data.kind === "percent" && input.data.amount > 100)
-      )
-        return invalid;
-      result = id
-        ? await db.from("discount_codes").update(input.data).eq("id", id)
-        : await db.from("discount_codes").insert(input.data);
-      break;
-    }
     default:
       return invalid;
   }
@@ -124,7 +95,6 @@ export async function rentalAction(
     "/admin",
     "/admin/solicitudes",
     "/admin/alquileres",
-    "/admin/descuentos",
     "/cuenta",
     ...(z.uuid().safeParse(ticket).success
       ? ["/admin/solicitudes/" + ticket, "/cuenta/solicitudes/" + ticket]

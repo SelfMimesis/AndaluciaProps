@@ -115,11 +115,6 @@ export async function Ticket({
                   )}
                 </div>
               ))}
-              {r.requested_coupon && (
-                <p>
-                  Código solicitado · <b>{r.requested_coupon}</b>
-                </p>
-              )}
             </section>
           )}
           {staff && r.status === "received" && (
@@ -181,14 +176,6 @@ export async function Ticket({
                     />
                   </label>
                 </div>
-                <label>
-                  Cupón aplicable
-                  <input
-                    name="code"
-                    maxLength={40}
-                    defaultValue={r.requested_coupon || ""}
-                  />
-                </label>
                 <label>
                   Válido hasta
                   <input name="until" type="date" min={today()} required />

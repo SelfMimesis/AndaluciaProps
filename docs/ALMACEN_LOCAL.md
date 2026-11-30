@@ -14,7 +14,6 @@ El alta pública de clientes solo pide correo y contraseña. Supabase envía un 
 | [Productos](http://127.0.0.1:3000/admin/productos) | Crear y editar props, subir y ordenar fotos, publicar, inventariar unidades, duplicar e importar o exportar CSV |
 | [Solicitudes](http://127.0.0.1:3000/admin/solicitudes) | Revisar disponibilidad en las fechas solicitadas, contestar mensajes, aceptar o rechazar, preparar el presupuesto y confirmar la reserva |
 | [Agenda](http://127.0.0.1:3000/admin/alquileres) | Consultar por pieza y fechas. El calendario cuenta unidades comprometidas por alquiler y bloqueos. Selecciona un día para ver el detalle |
-| [Descuentos](http://127.0.0.1:3000/admin/descuentos) | Crear, editar y desactivar códigos porcentuales o de importe fijo con mínimo, caducidad y límite de usos |
 | [Contenidos](http://127.0.0.1:3000/admin/contenidos) | Crear proyectos y novedades, subir una portada y gestionar publicación, borrador o archivo |
 | [Datos de la empresa](http://127.0.0.1:3000/admin/ajustes) | Actualizar datos de contacto, enlaces, textos de presentación y biografías |
 | [Mi cuenta](http://127.0.0.1:3000/cuenta) | Abrir conversaciones, consultar y responder a presupuestos, guardar una copia en PDF o pedir cita |
@@ -50,6 +49,6 @@ pnpm build
 pnpm test:almacen
 ```
 
-El último comando inicia o reutiliza un almacén de pruebas en puertos distintos, abre la web compilada en el puerto 3084 y utiliza Chrome local. Cada ejecución crea clientes, cupones y piezas de ensayo identificados en esa base independiente. Las pruebas comprueban el código realmente entregado al buzón SMTP local. El panel del almacén principal sigue en el puerto de tu web habitual.
+El último comando inicia o reutiliza un almacén de pruebas en puertos distintos, abre la web compilada en el puerto 3084 y utiliza Chrome local. Cada ejecución crea clientes y piezas de ensayo identificados en esa base independiente. Las pruebas comprueban el código realmente entregado al buzón SMTP local. El panel del almacén principal sigue en el puerto de tu web habitual.
 
 Para un entorno externo, aplica las migraciones en Supabase, configura Auth y sus plantillas, prepara Storage y asigna el primer rol administrativo según el [README](../README.md). No publiques la configuración del almacén de desarrollo ni la bandeja local.

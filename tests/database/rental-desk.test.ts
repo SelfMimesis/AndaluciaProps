@@ -127,10 +127,11 @@ test("agrupa proyectos por cliente y reserva cada periodo, incluso para la misma
   await who(other);
   expect(await agenda("2041-02-01", "2041-02-28")).toHaveLength(0);
 });
-test("la conversación es privada, el cupón se contabiliza una vez y la aceptación no ocupa stock", async () => {
+test("la conversación es privada, los códigos están pausados y la aceptación no ocupa stock", async () => {
   const submit = async (id: string) => {
     const args = {
       production: "Ensayo SQL",
+      coupon: "TEST",
       pickup: "2040-01-04",
       due: "2040-01-06",
       transport: false,
@@ -167,12 +168,22 @@ test("la conversación es privada, el cupón se contabiliza una vez y la aceptac
   expect((await db.query("select id from request_messages")).rows).toHaveLength(
     1,
   );
-  await db.exec(
-    "insert into discount_codes(code,kind,amount,minimum,usage_limit) values('TEST','fixed',25,90,1)",
-  );
+  await expect(
+    db.exec(
+      "insert into discount_codes(code,kind,amount) values('TEST','fixed',25)",
+    ),
+  ).rejects.toThrow(/permission denied/);
+  expect(
+    (
+      await db.query(
+        "select requested_coupon from rental_requests where id=$1",
+        [ticket],
+      )
+    ).rows[0],
+  ).toEqual({ requested_coupon: null });
   for (const id of [ticket, second])
     await db.query("select review_request($1,'accept')", [id]);
-  const issue = (id: string, price: number) =>
+  const issue = (id: string, price: number, code = "") =>
     db.query<{ id: string }>("select issue_rental_quote($1,$2) id", [
       id,
       JSON.stringify({
@@ -180,12 +191,11 @@ test("la conversación es privada, el cupón se contabiliza una vez y la aceptac
         transport: 10,
         tax: 21,
         until: "2040-01-01",
-        code: "TEST",
+        code,
       }),
     ]);
-  await expect(issue(ticket, 80)).rejects.toThrow(/mínimo/);
+  await expect(issue(ticket, 100, "TEST")).rejects.toThrow(/desactivados/);
   const q = (await issue(ticket, 100)).rows[0].id;
-  await expect(issue(second, 100)).rejects.toThrow(/agotado/);
   await who(other);
   expect((await db.query("select id from quotes")).rows).toHaveLength(0);
   await expect(
@@ -199,7 +209,7 @@ test("la conversación es privada, el cupón se contabiliza una vez y la aceptac
         [q],
       )
     ).rows[0].total,
-  ).toBe("102.85");
+  ).toBe("133.10");
   await db.query("select reply_rental_quote($1,true)", [q]);
   await expect(db.query("select book_request($1)", [ticket])).rejects.toThrow();
   await who(owner);

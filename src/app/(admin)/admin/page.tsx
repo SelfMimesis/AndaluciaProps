@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ClipboardList, CalendarDays, Package, Tag } from "lucide-react";
+import { ClipboardList, CalendarDays, Package } from "lucide-react";
 import { requireStaff } from "@/lib/supabase";
 import { day, labels, today } from "@/features/rental/desk";
 export default async function Dashboard() {
   const db = await requireStaff();
-  const [pending, bookings, objects, codes, recent] = await Promise.all([
+  const [pending, bookings, objects, recent] = await Promise.all([
     db
       .from("rental_requests")
       .select("id", { count: "exact", head: true })
@@ -19,16 +19,12 @@ export default async function Dashboard() {
       .select("id", { count: "exact", head: true })
       .eq("status", "published"),
     db
-      .from("discount_codes")
-      .select("id", { count: "exact", head: true })
-      .eq("active", true),
-    db
       .from("rental_requests")
       .select("id,production,pickup,due,status")
       .order("created_at", { ascending: false })
       .limit(6),
   ]);
-  if ([pending, bookings, objects, codes, recent].some((r) => r.error))
+  if ([pending, bookings, objects, recent].some((r) => r.error))
     throw Error("No se pudo cargar el almacén.");
   const cards = [
     {
@@ -48,12 +44,6 @@ export default async function Dashboard() {
       n: objects.count,
       url: "/admin/productos",
       icon: Package,
-    },
-    {
-      name: "Cupones activos",
-      n: codes.count,
-      url: "/admin/descuentos",
-      icon: Tag,
     },
   ];
   return (
