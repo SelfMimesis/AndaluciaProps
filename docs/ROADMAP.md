@@ -19,7 +19,7 @@ Las selecciones guardadas por versiones anteriores heredan sus fechas iniciales 
 
 ## Qué revisar antes de la siguiente entrega
 
-La guía de portada empieza por seleccionar piezas y después elegir fechas. GSAP coordina la entrada del menú, las dos líneas del titular, la guía y las categorías. Con movimiento reducido, la página se presenta directamente y los saltos internos son inmediatos.
+La guía de portada empieza por seleccionar piezas y después elegir fechas. GSAP coordina la entrada del menú, las dos líneas del titular, la guía y las categorías. El párrafo bajo el titular equilibra sus líneas dentro de un ancho máximo de 32 ch. Con movimiento reducido, la página se presenta directamente y los saltos internos son inmediatos.
 
 Al desplazarse por la portada, el vídeo y su fotografía de respaldo avanzan más despacio que el contenido. «Objetos con historia» se desenfoca progresivamente al acercarse a la cabecera fija y recupera la nitidez al volver arriba. Las instrucciones y los controles siguen legibles. Ambos efectos respetan el ajuste de movimiento reducido.
 
@@ -31,7 +31,11 @@ La marca y los titulares recuperan las tildes originales. El margen público es 
 
 La marca y los titulares utilizan Junicode Regular e Italic del archivo junicode-1.002.zip. Los encabezados llevan un espaciado de −0,015 em.
 
-El logotipo de la cabecera alinea ópticamente Junicode con el botijo del GIF «Rotación animada de botijo andaluz.gif» facilitado por el cliente. Cada 32 px de desplazamiento avanza o retrocede un fotograma entre los ocho originales. Al parar se conserva la orientación y con movimiento reducido se muestra el primer fotograma.
+El botijo de la cabecera se reconstruyó a partir del vídeo original `202611301757-cc96c8dd-c02f-4470-8601-9d16344102b2.mp4`. Potrace simplificó los contornos de 23 vistas y el flujo óptico permitió interpolar sus curvas hasta cerrar la vuelta. La animación `public/marca/botijo.json` dibuja dos rellenos SVG compuestos en verde y crema sobre fondo transparente. El dibujo ocupa el mismo marco de 1,12 em y queda elevado 0,075 em junto a Junicode.
+
+El reproductor SVG ligero de lottie-web avanza una vuelta por cada 512 px de scroll y conserva la orientación al parar. Con movimiento reducido se sirve `botijo-reposo.svg`, que coincide con la primera pose. En Chrome se verificaron las 230 posiciones del giro, la continuidad al cerrar el bucle y la correspondencia con el SVG de reposo. Las pruebas de escritorio y móvil cubren también el giro inverso, la estabilidad de las dimensiones y el cambio de preferencia durante la sesión.
+
+La comprobación de ESLint de `src` y `tests` pasa. Queda pendiente el lint global de la herramienta instalada `design-taste-frontend`, que comunica 15 errores en sus archivos `fx.js` y `photo.js`.
 
 La portada, el catálogo, las cabeceras editoriales, las fichas, el pie y el panel comparten una cuadrícula fluida de doce columnas en escritorio. El enlace «Volver arriba» utiliza el desplazamiento nativo y respeta la preferencia de movimiento reducido.
 

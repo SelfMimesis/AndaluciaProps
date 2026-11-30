@@ -111,8 +111,7 @@ export function Hero({
           <span className="hero-title-line">con historia.</span>
         </h1>
         <p className="hero-intro">
-          Mobiliario y atrezzo para cine, publicidad
-          <br className="wide" /> y artes escénicas.
+          Mobiliario y atrezzo para cine, publicidad y artes escénicas.
         </p>
         <Link className="herobutton" href="/catalogo">
           Explorar el catálogo <ArrowUpRight size={18} />

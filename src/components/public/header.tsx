@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/features/cart/store";
 import { MobileNavigation } from "./mobile-navigation";
+import { HeaderBotijo } from "./header-botijo";
 export function Wordmark() {
   return (
     <span className="wordmark">
@@ -45,30 +46,7 @@ export function Header({
     menuButton.current?.focus({ preventScroll: true });
   }, []);
   const ref = useRef<HTMLElement>(null);
-  const jug = useRef<HTMLSpanElement>(null);
   const { cart } = useCart();
-  useLayoutEffect(() => {
-    const icon = jug.current;
-    if (!icon) return;
-    const motion = gsap.matchMedia();
-    motion.add("(prefers-reduced-motion: no-preference)", () => {
-      const frames = 8;
-      let previous = -1;
-      const update = () => {
-        const frame = Math.floor(Math.max(0, window.scrollY) / 32) % frames;
-        if (frame === previous) return;
-        previous = frame;
-        icon.style.backgroundPositionY = `${(frame / (frames - 1)) * 100}%`;
-      };
-      update();
-      window.addEventListener("scroll", update, { passive: true });
-      return () => {
-        window.removeEventListener("scroll", update);
-        icon.style.removeProperty("background-position-y");
-      };
-    });
-    return () => motion.revert();
-  }, []);
   useLayoutEffect(() => {
     const header = ref.current;
     const hero = document.querySelector<HTMLElement>("main .hero");
@@ -145,7 +123,7 @@ export function Header({
       href="/"
       onClick={() => set(null)}
     >
-      <span className="header-botijo" ref={jug} aria-hidden="true" />
+      <HeaderBotijo />
       <Wordmark />
     </Link>
   );

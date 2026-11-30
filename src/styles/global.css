@@ -160,19 +160,21 @@ header {
   font-size: 43px;
 }
 .header-botijo {
-  width: .86em;
+  width: 1.12em;
+  position: relative;
+  top: -.075em;
   aspect-ratio: 3 / 4;
   flex: none;
-  background: url("/marca/botijo-fotogramas.webp") center top / 100% 800% no-repeat;
+  background: url("/marca/botijo-reposo.svg") center / contain no-repeat;
+}
+.header-botijo[data-ready] {
+  background-image: none;
+}
+.header-botijo:not([data-ready]) > svg {
+  visibility: hidden;
 }
 .header-brand .wordmark {
   font-size: inherit;
-}
-@media (prefers-reduced-motion: reduce) {
-  .header-botijo {
-    background-image: url("/marca/botijo.png");
-    background-size: 100% 100%;
-  }
 }
 .wordmark {
   font: 43px/0.95 var(--serif);
@@ -374,8 +376,10 @@ header {
 }
 .hero-title-line { display: block; }
 .hero-intro {
-  font-size: clamp(14px, 1.08vw, 19px);
-  line-height: 1.55;
+  max-inline-size: 32ch;
+  text-wrap: balance;
+  font-size: clamp(16px, 1.08vw, 19px);
+  line-height: 1.45;
   color: #f4f3eb;
 }
 .herobutton,
