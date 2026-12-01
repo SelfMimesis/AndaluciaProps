@@ -1,12 +1,14 @@
 import Embedded from "embedded-postgres";
 import { randomBytes, createHmac } from "node:crypto";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 import { createServer, request as httpRequest } from "node:http";
 import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { migrate } from "./migrate.mjs";
+import { localReminders } from "../calendar-reminders.mjs";
 import { root, envPath, host, ports, base, media, inbox } from "./config.mjs";
 const tools = path.resolve(".tools/native-stack");
 const children = [];
@@ -164,10 +166,21 @@ async function main() {
     GOTRUE_MAILER_TEMPLATES_CONFIRMATION: base + "/templates/confirmation",
     GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: base + "/templates/magic_link",
   };
+  const authProgram = path.join(tools, "auth.exe");
+  let authAvailable = true;
+  try {
+    await promisify(execFile)(authProgram, ["version"], { windowsHide: true });
+  } catch (error) {
+    if (!["UNKNOWN", "EACCES", "EPERM"].includes(error.code) ||
+        !(await db.query("select to_regclass('auth.users') as existing")).rows[0].existing)
+      throw error;
+    authAvailable = false;
+    console.warn("Windows ha bloqueado Supabase Auth. La web pública está disponible; el acceso a cuentas requiere Auth.");
+  }
   gateway = createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
     if (url.pathname === "/health") {
-      res.writeHead(200);
+      res.writeHead(200, { "X-Andalucia-Auth": authAvailable ? "enabled" : "unavailable" });
       res.end("andalucia-local");
       return;
     }
@@ -192,6 +205,11 @@ async function main() {
     }
     const auth = url.pathname.startsWith("/auth/v1/"),
       rest = url.pathname.startsWith("/rest/v1/");
+    if (auth && !authAvailable) {
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ message: "Inicio de sesión local no disponible." }));
+      return;
+    }
     if (!auth && !rest) {
       res.writeHead(404);
       res.end();
@@ -222,8 +240,10 @@ async function main() {
   await new Promise((resolve, reject) =>
     gateway.once("error", reject).listen(ports.gateway, host, resolve),
   );
-  launch(path.join(tools, "auth.exe"), [], authEnv);
-  await wait(base + "/auth/v1/health");
+  if (authAvailable) {
+    launch(authProgram, [], authEnv);
+    await wait(base + "/auth/v1/health");
+  }
   await migrate(db, media);
   launch(path.join(tools, "rest/postgrest.exe"), [], {
     PGRST_DB_URI: uri("authenticator", secrets.rest),
@@ -263,8 +283,21 @@ async function main() {
     );
   await db.end();
   db = null;
+  let delivering = false;
+  const deliver = async () => {
+    if (ending || delivering) return;
+    delivering = true;
+    try {
+      const { failed } = await localReminders(pg, inbox);
+      if (failed) console.warn("Hay avisos del calendario pendientes de reintento.");
+    } catch {
+      if (!ending) console.warn("No se pudieron consultar los avisos del calendario.");
+    } finally { delivering = false; }
+  };
+  void deliver();
+  setInterval(deliver, 30000).unref();
   console.log(
-    "Almacén local listo. PostgreSQL, Supabase Auth y catálogo activos. Bandeja de verificación: " +
+    "Almacén local listo. PostgreSQL y catálogo activos. Bandeja de verificación: " +
       inbox,
   );
 }

@@ -42,7 +42,7 @@ export default async function Home() {
                 <div className="categoryimg">
                   <Image
                     unoptimized={c.src.startsWith("/media/")}
-                    src={c.src}
+                    src={c.src + (process.env.AP_LOCAL_MEDIA_ROOT && c.src.startsWith("/media/") ? "?size=card" : "")}
                     alt={c.alt}
                     fill
                     sizes="(max-width: 650px) 50vw, 25vw"

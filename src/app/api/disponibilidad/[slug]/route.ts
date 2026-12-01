@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { configured, database } from "@/lib/supabase";
+import { configured, publicDatabase } from "@/lib/supabase";
 import { getProduct } from "@/features/catalog/repository";
 import { monthDays, todayInMadrid } from "@/features/catalog/availability";
 
@@ -50,7 +50,7 @@ export async function GET(
           .map((day) => ({ day, state: "unknown" })),
       );
     }
-    const db = await database();
+    const db = publicDatabase();
     const { data, error } = await db.rpc("catalog_availability", {
       piece_slug: slug,
       first_day: from,

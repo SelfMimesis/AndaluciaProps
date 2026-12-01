@@ -1,0 +1,427 @@
+.team-calendar {
+  --cal-line: #dce1db;
+  --cal-ink: #223c30;
+  --cal-muted: #53685c;
+  color: var(--cal-ink);
+  min-width: 0;
+}
+.cal-top,
+.cal-toolbar,
+.cal-period,
+.cal-tools,
+.cal-bottom,
+.cal-editor-foot,
+.cal-editor-head,
+.cal-types,
+.cal-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cal-top {
+  justify-content: space-between;
+  margin-bottom: 26px;
+  gap: 18px;
+}
+.cal-context {
+  font-size: 13px;
+  color: var(--cal-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.team-calendar h1 {
+  margin: 8px 0 0;
+  font: clamp(38px, 4.4vw, 70px)/1.04 var(--serif, Georgia, serif);
+  letter-spacing: -0.025em;
+}
+.team-calendar button:not(.fc-button),
+.team-calendar .cal-tools select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--cal-line);
+  color: var(--cal-ink);
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 42px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.team-calendar button:not(.fc-button):hover {
+  background: #f1f5ef;
+}
+.team-calendar button.cal-primary,
+.team-calendar button.cal-primary:hover {
+  background: #244c38;
+  color: #fff;
+  border-color: #244c38;
+}
+.team-calendar button.cal-icon {
+  width: 42px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.team-calendar button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cal-workspace {
+  background: white;
+  border: 1px solid var(--cal-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.cal-toolbar {
+  padding: 15px 18px;
+  flex-wrap: wrap;
+}
+.team-calendar .cal-toolbar h2,
+.team-calendar .calendar-editor h2 {
+  font: 600 clamp(17px, 2vw, 24px)/1.25 var(--sans, Arial, sans-serif);
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+.cal-tools {
+  margin-left: auto;
+}
+.team-calendar .cal-tools select {
+  width: auto;
+}
+.cal-tools > * {
+  flex: none;
+}
+.cal-period {
+  gap: 3px;
+}
+.cal-filter-box {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--cal-line);
+  background: #f8faf6;
+}
+.team-calendar label {
+  display: grid;
+  gap: 5px;
+  color: #344a3c;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.cal-filter-box label span,
+.cal-mail-label,
+.cal-bottom span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-calendar input,
+.team-calendar textarea,
+.team-calendar select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #becbc0;
+  border-radius: 6px;
+  background: #fff;
+  color: #203a2b;
+  padding: 9px 10px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 14px;
+}
+.cal-types {
+  grid-column: 1/-1;
+  flex-wrap: wrap;
+}
+.cal-types i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.team-calendar .cal-types button[aria-pressed="false"] {
+  color: #68756b;
+  background: transparent;
+  text-decoration: line-through;
+}
+.cal-status:empty {
+  display: none;
+}
+.cal-status {
+  padding: 7px 18px;
+  color: var(--cal-muted);
+  font-size: 13px;
+}
+.cal-grid {
+  --fc-border-color: #dfe4de;
+  --fc-today-bg-color: #f1f7ee;
+  --fc-page-bg-color: white;
+  --fc-neutral-bg-color: #f4f6f2;
+  --fc-now-indicator-color: #ac4c3b;
+  --fc-list-event-hover-bg-color: #edf3ee;
+  min-width: 0;
+  font-size: 14px;
+}
+.cal-grid .fc td,
+.cal-grid .fc th {
+  padding: 0;
+}
+.cal-grid .fc .fc-list-table td,
+.cal-grid .fc .fc-list-table th {
+  padding: 10px 12px;
+}
+.cal-grid .fc .fc-list table {
+  border-style: hidden;
+}
+.cal-grid .fc .fc-scrollgrid,
+.cal-grid .fc .fc-list {
+  border-left: 0;
+  border-right: 0;
+}
+.cal-grid .fc .fc-col-header-cell-cushion {
+  padding: 11px 2px;
+  color: #415a48;
+  text-decoration: none;
+}
+.cal-grid .fc .fc-daygrid-day-number {
+  padding: 4px 8px;
+  line-height: 1.55;
+}
+.cal-grid .fc-day-today .fc-daygrid-day-number {
+  border-radius: 50%;
+  background: #325d45;
+  color: white;
+}
+.cal-grid .fc .fc-timegrid-slot {
+  height: 24px;
+}
+.cal-grid .fc-timegrid-axis-cushion,
+.cal-grid .fc-timegrid-slot-label-cushion {
+  font-size: 11px;
+  color: #52675a;
+}
+.cal-grid .fc-timegrid-event,
+.cal-grid .fc-daygrid-block-event {
+  border-radius: 4px;
+  border-width: 0 0 0 3px;
+  padding: 1px 3px;
+  box-shadow: none;
+}
+.cal-grid .fc-event {
+  cursor: pointer;
+}
+.cal-grid .fc-list-empty {
+  min-height: 180px;
+  background: #f8faf6;
+}
+.cal-bottom {
+  justify-content: space-between;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--cal-muted);
+}
+.calendar-editor {
+  box-sizing: border-box;
+  padding: 0;
+  margin: auto;
+  inset: 0;
+  width: min(560px, calc(100% - 24px));
+  max-height: 92dvh;
+  border: 1px solid #c7d1c8;
+  border-radius: 14px;
+  color: #253c2e;
+  background: white;
+  box-shadow: 0 24px 80px #122d2833;
+  overscroll-behavior: contain;
+}
+.calendar-editor::backdrop {
+  background: #18302670;
+}
+.calendar-editor form {
+  margin: 0;
+}
+.cal-editor-head {
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--cal-line);
+}
+.team-calendar .cal-fields {
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  padding: 16px 20px;
+  margin: 0;
+  min-width: 0;
+}
+.cal-wide {
+  grid-column: 1/-1;
+}
+.team-calendar .cal-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.team-calendar .cal-check input {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  accent-color: #345d43;
+}
+.cal-hint,
+.cal-warning,
+.cal-error {
+  font-size: 13px;
+  margin: 0;
+}
+.cal-hint {
+  color: #586c5d;
+}
+.cal-warning,
+.cal-error {
+  color: #803c22;
+}
+.cal-error {
+  padding: 10px 20px;
+}
+.cal-mail-label {
+  border-top: 1px solid var(--cal-line);
+  padding-top: 12px;
+  font-weight: 650;
+  font-size: 15px;
+}
+.cal-editor-foot,
+.cal-confirm {
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  border-top: 1px solid var(--cal-line);
+  background: #fff;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+.cal-cancel {
+  margin-left: auto;
+}
+.cal-confirm strong {
+  width: 100%;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .adm:has(.team-calendar) > aside {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 10px 16px 3px;
+  }
+  .adm:has(.team-calendar) > aside nav {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 14px;
+    min-width: 0;
+    margin: 3px 0 0;
+  }
+  .adm:has(.team-calendar) > aside nav a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .adm:has(.team-calendar) > aside form {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .team-calendar h1 {
+    font-size: 38px;
+  }
+  .cal-top {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .cal-toolbar {
+    padding: 10px;
+    gap: 8px;
+  }
+  .team-calendar .cal-toolbar h2 {
+    order: -1;
+    width: 100%;
+    font-size: 19px;
+  }
+  .cal-period,
+  .cal-tools {
+    gap: 2px;
+  }
+  .cal-tools {
+    flex-wrap: wrap;
+  }
+  .team-calendar button:not(.fc-button),
+  .team-calendar .cal-tools select {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .team-calendar .cal-icon {
+    width: 36px;
+  }
+  .cal-filter-box {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .cal-grid {
+    font-size: 12px;
+  }
+  .cal-grid .fc .fc-list-table td,
+  .cal-grid .fc .fc-list-table th {
+    padding: 10px 6px;
+  }
+  .cal-grid .fc-list-event-title {
+    overflow-wrap: anywhere;
+  }
+  .cal-grid .fc-list-event {
+    height: 46px;
+    font-size: 13px;
+  }
+  .cal-grid .fc-col-header-cell-cushion {
+    font-size: 10px;
+  }
+  .cal-grid .fc-daygrid-day-frame {
+    min-height: 55px;
+  }
+  .team-calendar .cal-fields {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+    gap: 10px;
+  }
+  .team-calendar input,
+  .team-calendar textarea,
+  .team-calendar select {
+    font-size: 16px;
+  }
+  .cal-editor-head,
+  .cal-editor-foot,
+  .cal-confirm {
+    padding: 10px 14px;
+  }
+  .calendar-editor {
+    max-height: 94dvh;
+  }
+}
+@media (max-width: 360px) {
+  .cal-tools {
+    width: 100%;
+    margin-left: 0;
+  }
+  .cal-editor-foot {
+    gap: 4px;
+  }
+}

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { configured, database } from "@/lib/supabase";
+import { configured, publicDatabase } from "@/lib/supabase";
 import data from "../../../data/sample.json";
 export const featuredCategories = cache(async () => {
   if (!configured)
@@ -8,9 +8,7 @@ export const featuredCategories = cache(async () => {
       src: image.src,
       alt: image.alt,
     }));
-  const { data: rows, error } = await (
-    await database()
-  )
+  const { data: rows, error } = await publicDatabase()
     .from("categories")
     .select("name,image_path")
     .is("parent_id", null)

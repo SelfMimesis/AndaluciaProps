@@ -78,6 +78,7 @@ export function Choices({
       {values.map((v) => (
         <Link
           key={v}
+          prefetch={false}
           href={toggleChoice(q, group, v)}
           scroll={false}
           className={s.choice}

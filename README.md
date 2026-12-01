@@ -2,7 +2,7 @@
 
 Aplicación de alquiler de mobiliario y atrezzo para equipos de cine, televisión, publicidad, teatro y eventos. El visitante reúne piezas y fechas en una selección. El almacén revisa la solicitud antes de ofrecer un presupuesto y confirmar una reserva.
 
-En este equipo puedes llevar un alquiler completo desde la selección hasta la devolución. El catálogo, las cuentas, los mensajes y las reservas se conservan al reiniciar.
+Abre el [catálogo local de 1.808 piezas](.local/catalogo.html) para revisar las fichas y sus fotografías en este equipo. La aplicación guarda el catálogo, las cuentas, los mensajes y las reservas en PostgreSQL. El estado del panel y del servicio de acceso está en la [guía del almacén local](docs/ALMACEN_LOCAL.md).
 
 ## 1. Abrir la web en este equipo
 

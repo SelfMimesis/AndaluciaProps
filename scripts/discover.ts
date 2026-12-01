@@ -126,7 +126,11 @@ async function main() {
       archive = arg("archive");
     if (csv) {
       source = "csv";
-      const parsed = csvRecords(await readFile(csv, "utf8"), prices);
+      const taxonomyFile = arg("csv-categories");
+      const taxonomy: Category[] = taxonomyFile
+        ? JSON.parse(await readFile(taxonomyFile, "utf8")).map(apiCategory)
+        : [];
+      const parsed = csvRecords(await readFile(csv, "utf8"), prices, taxonomy);
       expected = parsed.products.length;
       parsed.products.forEach(add);
       parsed.categories.forEach((c) => cats.set(c.key, c));

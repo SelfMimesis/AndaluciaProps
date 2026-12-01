@@ -1,18 +1,28 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
-import { serviceUrl, serviceKey } from "./connection";
+import { serviceUrl, serviceKey, localAuthUnavailable } from "./connection";
 export const configured = Boolean(serviceUrl && serviceKey);
+// Public pages always read through the anonymous role, also when a visitor has a session.
+export function publicDatabase() {
+  if (!configured) throw new Error("Configura Supabase para acceder al servicio.");
+  return createClient(serviceUrl!, serviceKey!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
 export async function database() {
   if (!configured)
     throw new Error("Configura Supabase para acceder al servicio.");
   const jar = await cookies();
+  const unavailable = jar.getAll().some(c => c.name.startsWith("sb-")) && await localAuthUnavailable();
   return createServerClient(serviceUrl!, serviceKey!, {
     cookies: {
-      getAll: () => jar.getAll(),
+      getAll: () => unavailable ? [] : jar.getAll(),
       setAll(values) {
+        if (unavailable) return;
         try {
           for (const { name, value, options } of values)
             jar.set(name, value, options);

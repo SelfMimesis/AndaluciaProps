@@ -78,7 +78,11 @@ export function apiProduct(v: Obj, prices = false): RecordProduct {
       .filter((i): i is Photo => !!i),
   };
 }
-export function csvRecords(input: string, prices = false) {
+export function csvRecords(
+  input: string,
+  prices = false,
+  taxonomy: Category[] = [],
+) {
   const rows = parse(input, {
     columns: true,
     bom: true,
@@ -86,21 +90,30 @@ export function csvRecords(input: string, prices = false) {
     delimiter: input.split(/\r?\n/)[0].includes(";") ? ";" : ",",
   }) as Record<string, string>[];
   const categories = new Map<string, Category>();
+  const children = new Map(
+    taxonomy.map((c) => [JSON.stringify([c.parent, c.name]), c]),
+  );
   const products = rows.map((r, index) => {
     const get = (...keys: string[]) =>
       keys.map((k) => r[k]?.trim()).find(Boolean) || "";
-    const name = get("Name", "Nombre");
+    const wp = "post_title" in r;
+    const name = get("Name", "Nombre", "post_title");
     if (!name) throw Error("Nombre ausente en fila " + (index + 2));
     const originalId = integer(get("ID"));
-    const sku = get("SKU", "Referencia") || null;
+    const sku = get("SKU", "Referencia", "sku") || null;
     const sourceUrl =
-      get("Permalink", "URL original", "Enlace permanente") || null;
+      get(
+        "Permalink",
+        "URL original",
+        "Enlace permanente",
+        "product_page_url",
+      ) || null;
     if (!originalId && !sku && !sourceUrl)
       throw Error("Fila sin identificador estable: " + (index + 2));
     const key = String(originalId ?? sha(sku || sourceUrl!).slice(0, 24));
     const categoryKeys: string[] = [];
-    for (const branch of get("Categories", "Categorías")
-      .split(",")
+    for (const branch of get("Categories", "Categorías", "tax:product_cat")
+      .split(wp ? "|" : ",")
       .filter(Boolean)) {
       let parent: string | null = null;
       let path = "";
@@ -109,21 +122,34 @@ export function csvRecords(input: string, prices = false) {
         .map((s) => s.trim())
         .filter(Boolean)) {
         path += (path ? "/" : "") + c;
-        const k = "csv-" + sha(path).slice(0, 16);
-        categories.set(k, {
-          key: k,
-          originalId: null,
-          name: c,
-          slug: slugify(path),
-          parent,
-          sourceUrl: null,
-          image: null,
-        });
+        const source = children.get(JSON.stringify([parent, c]));
+        if (taxonomy.length && !source)
+          throw Error("Categoría sin correspondencia: " + path);
+        const k = source?.key ?? "csv-" + sha(path).slice(0, 16);
+        categories.set(
+          k,
+          source ?? {
+            key: k,
+            originalId: null,
+            name: c,
+            slug: slugify(path),
+            parent,
+            sourceUrl: null,
+            image: null,
+          },
+        );
         parent = k;
       }
       if (parent) categoryKeys.push(parent);
     }
     const attrs: Record<string, string[]> = {};
+    for (const [field, value] of Object.entries(r)) {
+      if (field.startsWith("attribute:") && value.trim())
+        attrs[field.slice("attribute:".length)] = value
+          .split("|")
+          .map((v) => v.trim())
+          .filter(Boolean);
+    }
     for (let i = 1; i <= 50; i++) {
       const label = get("Attribute " + i + " name", "Nombre del atributo " + i);
       if (label)
@@ -137,34 +163,49 @@ export function csvRecords(input: string, prices = false) {
     }
     const dims = Object.fromEntries(
       [
-        ["length", get("Length (cm)", "Longitud (cm)")],
-        ["width", get("Width (cm)", "Anchura (cm)")],
-        ["height", get("Height (cm)", "Altura (cm)")],
+        ["length", get("Length (cm)", "Longitud (cm)", "length")],
+        ["width", get("Width (cm)", "Anchura (cm)", "width")],
+        ["height", get("Height (cm)", "Altura (cm)", "height")],
       ].filter(([, v]) => !!v),
     );
     return {
       key,
       originalId,
       name,
-      slug: get("Slug") || slugify(name) + "-" + key,
+      slug: get("Slug", "post_name") || slugify(name) + "-" + key,
       sku,
       sourceUrl,
-      description: text(get("Description", "Descripción")) || null,
+      description:
+        text(get("Description", "Descripción", "post_content")) || null,
       shortDescription:
-        text(get("Short description", "Descripción corta")) || null,
+        text(get("Short description", "Descripción corta", "post_excerpt")) ||
+        null,
       categories: categoryKeys,
-      tags: get("Tags", "Etiquetas")
-        .split(",")
+      tags: get("Tags", "Etiquetas", "tax:product_tag")
+        .split(wp ? "|" : ",")
         .map((s) => s.trim())
         .filter(Boolean),
       attributes: attrs,
       dimensions: Object.keys(dims).length ? dims : null,
-      quantity: integer(get("Stock", "Inventario")),
-      price: prices ? get("Regular price", "Precio normal") || null : null,
-      images: get("Images", "Imágenes")
-        .split(",")
-        .map((url) => ({ url: url.trim(), alt: null }))
-        .filter((i) => i.url),
+      quantity: integer(get("Stock", "Inventario", "stock")),
+      price: prices
+        ? get("Regular price", "Precio normal", "regular_price") || null
+        : null,
+      images: wp
+        ? get("images")
+            .split(/\s*\|\s*(?=https?:\/\/)/)
+            .filter(Boolean)
+            .map((entry) => {
+              const [url, ...fields] = entry.split(/\s+!\s+/);
+              const alt = fields
+                .find((s) => /^alt\s*:/i.test(s))
+                ?.replace(/^alt\s*:\s*/i, "");
+              return { url: url.trim(), alt: alt?.trim() || null };
+            })
+        : get("Images", "Imágenes")
+            .split(",")
+            .map((url) => ({ url: url.trim(), alt: null }))
+            .filter((i) => i.url),
     } satisfies RecordProduct;
   });
   return { products, categories: [...categories.values()] };

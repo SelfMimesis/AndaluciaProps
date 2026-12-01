@@ -17,6 +17,7 @@ src/app/fonts/*Trial*.woff2
 data/images/
 data/migration/raw/
 data/migration/work/
+data/migration/webp-2400-q88/
 # Working catalog may contain private source metadata; curated sample evidence lives separately.
 data/migration/products.json
 data/migration/categories.json

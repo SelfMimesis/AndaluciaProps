@@ -3,7 +3,7 @@ import { cache } from "react";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { configured, database } from "@/lib/supabase";
+import { configured, publicDatabase } from "@/lib/supabase";
 import {
   productSchema,
   normalize,
@@ -32,7 +32,20 @@ export async function search(
   size = pageSize,
 ): Promise<{ products: Product[]; total: number }> {
   if (configured) {
-    const db = await database();
+    const db = publicDatabase();
+    if (!q.q && !q.category && !q.tags.length && !Object.keys(q.facets).length && !q.pickup && !q.due) {
+      let list = db.from("catalog_entries").select("*", {count: "exact"});
+      if (q.sort === "name") list = list.order("name");
+      const start = (q.page - 1) * size;
+      const result = await list.order("created_at", {ascending:false}).order("id").range(start, start + size - 1);
+      if (result.status === 416) {
+        const total = await db.from("products").select("id", {head:true, count:"exact"}).eq("status","published");
+        if (total.error) throw Error("No se pudo contar el catálogo.");
+        return { products: [], total: total.count ?? 0 };
+      }
+      if (result.error) throw Error("No se ha podido consultar el catálogo.");
+      return { products: z.array(productSchema).parse(result.data), total: result.count ?? 0 };
+    }
     const { data, error } = await db.rpc("browse_catalog", {
       term: q.q,
       category: q.category,
@@ -86,9 +99,7 @@ export async function search(
 export const getProduct = cache(async (slug: string) => {
   if (!configured)
     return (await sample()).products.find((p) => p.slug === slug);
-  const { data, error } = await (
-    await database()
-  )
+  const { data, error } = await publicDatabase()
     .from("catalog_entries")
     .select("*")
     .eq("slug", slug)
@@ -98,7 +109,7 @@ export const getProduct = cache(async (slug: string) => {
 });
 export const filters = cache(async () => {
   if (configured) {
-    const db = await database();
+    const db = publicDatabase();
     const { data, error } = await db.rpc("catalog_filter_options");
     if (error) throw Error("No se han podido consultar los filtros.");
     return z
@@ -135,7 +146,7 @@ export async function neighbors(slug: string) {
     const i = slugs.indexOf(slug);
     return { before: slugs[i - 1], after: slugs[i + 1] };
   }
-  const db = await database();
+  const db = publicDatabase();
   const base = () =>
     db.from("products").select("slug").eq("status", "published");
   const [a, b] = await Promise.all([
@@ -147,9 +158,7 @@ export async function neighbors(slug: string) {
 }
 export async function editorial(kind: "news" | "projects") {
   if (!configured) return [];
-  const { data, error } = await (
-    await database()
-  )
+  const { data, error } = await publicDatabase()
     .from(kind)
     .select("id,title,body,cover_path,published_on")
     .eq("status", "published")

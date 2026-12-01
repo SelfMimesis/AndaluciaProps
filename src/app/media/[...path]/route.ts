@@ -1,8 +1,9 @@
-import { configured, database } from "@/lib/supabase";
-import { readFile } from "node:fs/promises";
+import { configured, database, publicDatabase } from "@/lib/supabase";
+import { catalogThumbnail } from "@/lib/catalog-thumbnail";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   if (!configured) return new Response(null, { status: 404 });
@@ -17,23 +18,24 @@ export async function GET(
     const key = parts.join("/");
     if (!/^(uploads|migration)\/[a-f0-9-]+\.webp$/.test(key))
       return new Response(null, { status: 404 });
-    const { data, error } = await (
-      await database()
-    ).rpc("visible_catalog_media", { object_path: key });
-    if (error || data !== true) return new Response(null, { status: 404 });
+    const params = { object_path: key };
+    const visible = await publicDatabase().rpc("visible_catalog_media", params);
+    if (visible.data !== true) {
+      if (!req.headers.has("cookie") || (await (await database()).rpc("visible_catalog_media", params)).data !== true)
+        return new Response(null, { status: 404 });
+    }
     try {
-      return new Response(
-        new Uint8Array(
-          await readFile(join(process.env.AP_LOCAL_MEDIA_ROOT, key)),
-        ),
-        {
-          headers: {
-            "Content-Type": "image/webp",
-            "Cache-Control": "private, no-store",
-            "X-Content-Type-Options": "nosniff",
-          },
-        },
-      );
+      const root = process.env.AP_LOCAL_MEDIA_ROOT;
+      const file = join(root, key);
+      const info = await stat(file);
+      const version = Math.trunc(info.mtimeMs) + "-" + info.size;
+      const thumb = new URL(req.url).searchParams.get("size") === "card";
+      const etag = '"' + key + "-" + version + (thumb ? "-640-v1" : "") + '"';
+      const headers = { "Content-Type": "image/webp", "Cache-Control": "private, no-cache", ETag: etag, "X-Content-Type-Options": "nosniff" };
+      if (req.headers.get("if-none-match") === etag)
+        return new Response(null, {status: 304, headers});
+      const bytes = thumb ? await catalogThumbnail(root, key, version) : await readFile(file);
+      return new Response(new Uint8Array(bytes), {headers});
     } catch {
       return new Response(null, { status: 404 });
     }

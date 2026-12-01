@@ -118,6 +118,8 @@
 .categories {
   display: grid;
   gap: 0;
+  max-block-size: 15rem;
+  overflow-y: auto;
 }
 .categories a {
   display: block;

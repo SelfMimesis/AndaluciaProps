@@ -35,7 +35,7 @@ export function ProductCard({
           {p.images[0] ? (
             <Image
               unoptimized={p.images[0].src.startsWith("/media/")}
-              src={p.images[0].src}
+              src={p.images[0].src + (process.env.AP_LOCAL_MEDIA_ROOT && p.images[0].src.startsWith("/media/") ? "?size=card" : "")}
               alt={p.images[0].alt || p.name}
               fill
               sizes={

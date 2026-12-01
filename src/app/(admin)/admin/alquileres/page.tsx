@@ -99,7 +99,7 @@ export default async function Rentals({
   return (
     <>
       <p className="eyebrow">Disponibilidad</p>
-      <h1>Agenda de alquileres</h1>
+      <div className="desk-title"><h1>Agenda de alquileres</h1><Link className="textlink" href="/admin/calendario">Calendario del equipo ↗</Link></div>
       <form className="desk-filters">
         <label>
           Desde

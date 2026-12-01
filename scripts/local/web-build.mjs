@@ -1,0 +1,37 @@
+import { createHash } from "node:crypto";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+// Next embeds public settings, fonts and the source of each route in the build.
+async function signature() {
+  const hash = createHash("sha256").update(process.version);
+  const files = ["next.config.ts", "package.json", "pnpm-lock.yaml", "tsconfig.json",
+    "postcss.config.mjs", "data/sample.json", "data/editorial-images.json",
+    "data/migration/products.json", ".env", ".env.local", ".env.production", ".env.production.local"];
+  for (const entry of await readdir("src", { recursive: true, withFileTypes: true }))
+    if (entry.isFile()) files.push(path.join(entry.parentPath, entry.name));
+  for (const file of files.sort()) {
+    try {
+      hash.update(file).update(await readFile(file));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  for (const key of Object.keys(process.env).filter(key => key.startsWith("NEXT_PUBLIC_") || key === "ENABLE_INDEXING").sort())
+    hash.update(key).update(process.env[key]);
+  return hash.digest("hex");
+}
+
+export async function prepareWeb(build) {
+  const source = await signature();
+  const stamp = ".next/local-build.json";
+  try {
+    const saved = JSON.parse(await readFile(stamp, "utf8"));
+    if (saved.source === source && saved.id === await readFile(".next/BUILD_ID", "utf8")) return;
+  } catch (error) {
+    if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
+  }
+  console.log("Preparando la web local para abrir las páginas sin compilarlas al navegar…");
+  await build();
+  await writeFile(stamp, JSON.stringify({source, id: await readFile(".next/BUILD_ID", "utf8")}));
+}

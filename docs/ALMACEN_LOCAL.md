@@ -2,7 +2,9 @@
 
 ## Abrir el panel en Windows
 
-Abre `iniciar.cmd` en la carpeta del proyecto y mantenlo abierto. En este equipo el catálogo ya contiene ocho piezas reales con sus fotografías. Para el primer acceso, abre `configurar-administrador.cmd`, elige el correo del propietario y una contraseña de al menos ocho caracteres. El configurador abre el [panel](http://127.0.0.1:3000/admin). Puedes volver a ejecutarlo para dar acceso a una cuenta local verificada. Una cuenta existente conserva su contraseña.
+La [vista de revisión local](../.local/catalogo.html) reúne las 1.808 piezas de la importación del 1 de diciembre. Se abre desde el disco y permite buscar por nombre, referencia o ID, filtrar por familia y revisar las galerías. Es una copia de lectura de ese lote. PostgreSQL conserva las fichas editables.
+
+El panel se inicia con `iniciar.cmd`. En la revisión del 1 de diciembre, el control de aplicaciones de Windows bloqueó `.tools/native-stack/auth.exe`. Para volver a entrar en el panel se necesita una instalación de Supabase Auth admitida por el equipo. Cuando Auth esté disponible, mantén abierto el lanzador y usa `configurar-administrador.cmd` para el primer acceso. El configurador abre el [panel](http://127.0.0.1:3000/admin). Una cuenta existente conserva su contraseña.
 
 El alta pública de clientes solo pide correo y contraseña. Supabase envía un código de verificación que se usa una vez al registrarse. En esta instancia los mensajes se entregan a la [bandeja de desarrollo](http://127.0.0.1:55485) de este ordenador. En un entorno para clientes, Auth debe utilizar un remitente y SMTP configurados para entregar a sus direcciones. Después del registro, el cliente puede entrar con su contraseña. Las conversaciones y las decisiones se guardan en la solicitud.
 
@@ -11,6 +13,7 @@ El alta pública de clientes solo pide correo y contraseña. Supabase envía un 
 | Pantalla | Tareas |
 | --- | --- |
 | [Panel del almacén](http://127.0.0.1:3000/admin) | Revisar solicitudes pendientes, alquileres activos o previstos, catálogo y promociones |
+| [Calendario del equipo](http://127.0.0.1:3000/admin/calendario) | Organizar turnos y ausencias, coordinar responsables y programar avisos. [Guía del calendario](CALENDARIO.md) |
 | [Productos](http://127.0.0.1:3000/admin/productos) | Crear y editar props, subir y ordenar fotos, publicar, inventariar unidades, duplicar e importar o exportar CSV |
 | [Solicitudes](http://127.0.0.1:3000/admin/solicitudes) | Revisar disponibilidad en las fechas solicitadas, contestar mensajes, aceptar o rechazar, preparar el presupuesto y confirmar la reserva |
 | [Agenda](http://127.0.0.1:3000/admin/alquileres) | Consultar por pieza y fechas. El calendario cuenta unidades comprometidas por alquiler y bloqueos. Selecciona un día para ver el detalle |

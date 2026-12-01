@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { z } from "zod";
-import { configured, database } from "@/lib/supabase";
+import { configured, publicDatabase } from "@/lib/supabase";
 import { contact, mapDirections, team } from "./archive";
 const text = z.string().trim().min(1).max(2500);
 const url = z.url().refine((v) => new URL(v).protocol === "https:");
@@ -36,9 +36,7 @@ export const defaults = {
 };
 export const getSettings = cache(async () => {
   if (!configured) return { value: defaults, version: "" };
-  const { data, error } = await (
-    await database()
-  )
+  const { data, error } = await publicDatabase()
     .from("site_settings")
     .select("value,updated_at")
     .eq("key", "public_company")

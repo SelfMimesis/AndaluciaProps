@@ -107,6 +107,7 @@ export default async function Catalog({
                   <Link
                     scroll={false}
                     href={catalogUrl(q, { category: root, page: 1 })}
+                    prefetch={false}
                     data-branch={root === branch}
                     aria-current={root === q.category ? "true" : undefined}
                   >
@@ -119,6 +120,7 @@ export default async function Catalog({
                         className={s.sub}
                         key={c}
                         href={catalogUrl(q, { category: c, page: 1 })}
+                        prefetch={false}
                         aria-current={q.category === c ? "true" : undefined}
                       >
                         {categoryParts(c).slice(1).join(" / ")}
@@ -131,7 +133,7 @@ export default async function Catalog({
           {groups.map((group) => (
             <FilterGroup
               key={group}
-              label={group}
+              label={group === "Epoca/Estilo" ? "Época / Estilo" : group}
               open={
                 ["color", "material"].includes(group.toLowerCase()) ||
                 !!q.facets[group]?.length

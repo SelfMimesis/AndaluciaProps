@@ -265,4 +265,25 @@ export interface TableRows {
     created_at: string;
     updated_at: string;
   };
+  team_events: {
+    id: string;
+    series_id: string;
+    is_recurring: boolean;
+    title: string;
+    kind: string;
+    assignee: string;
+    location: string;
+    notes: string;
+    starts_at: string;
+    ends_at: string;
+    all_day: boolean;
+    email: string | null;
+    minutes_before: number;
+    version: number;
+    cancelled: boolean;
+    created_by: string;
+    notify_at: string | null;
+    sent_at: string | null;
+    lease_until: string | null;
+  };
 }

@@ -5,6 +5,7 @@ import { CartProvider } from "@/features/cart/store";
 import { filters } from "@/features/catalog/repository";
 import { categoryParts } from "@/features/catalog/model";
 import { getSettings } from "@/features/editorial/settings";
+export const dynamic = "force-dynamic";
 export default async function Layout({
   children,
 }: {

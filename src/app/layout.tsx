@@ -19,8 +19,8 @@ const editorial = localFont({
 });
 const junicode = localFont({
   src: [
-    { path: "./fonts/Junicode.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/Junicode-Italic.ttf", weight: "400", style: "italic" },
+    { path: "./fonts/Junicode.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Junicode-Italic.woff2", weight: "400", style: "italic" },
   ],
   variable: "--font-junicode",
   display: "swap",

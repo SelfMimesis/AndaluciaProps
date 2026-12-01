@@ -26,7 +26,23 @@ export async function save(file: string, value: unknown) {
   await mkdir(dirname(file), { recursive: true });
   const tmp = file + "." + randomUUID() + ".tmp";
   await writeFile(tmp, JSON.stringify(value, null, 2) + "\n");
-  await rename(tmp, file);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(tmp, file);
+      return;
+    } catch (error) {
+      // On Windows a reader or antivirus scan can briefly hold the previous checkpoint.
+      if (
+        process.platform !== "win32" ||
+        attempt >= 7 ||
+        !["EPERM", "EACCES", "EBUSY"].includes(
+          (error as NodeJS.ErrnoException).code || "",
+        )
+      )
+        throw error;
+      await sleep(40 * 2 ** attempt);
+    }
+  }
 }
 export async function read<T>(file: string, initial: T): Promise<T> {
   try {

@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import sharp from "sharp";
-import { createClient } from "@supabase/supabase-js";
+import { catalogWebp } from "./migration/webp";
+import { openWarehouse } from "./migration/warehouse";
+import { openSupabaseCatalog } from "./migration/supabase";
 import {
   root,
   read,
@@ -14,18 +15,21 @@ import {
 } from "./migration/io";
 async function main() {
   const limit = bulkLimit(5);
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-    key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key)
-    throw Error("Faltan URL y clave privada del entorno de destino.");
-  if (
-    !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname) &&
-    !process.argv.includes("--authorized-remote")
-  )
-    throw Error("El destino remoto requiere autorización explícita.");
-  const db = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const warehouse = process.argv.includes("--local-warehouse")
+    ? await openWarehouse()
+    : null;
+  try {
+    const importedKeys = await importBatch(warehouse ?? openSupabaseCatalog(), limit);
+    await warehouse?.restoreKnownFilters(importedKeys);
+  } finally {
+    await warehouse?.close();
+  }
+}
+
+async function importBatch(
+  target: ReturnType<typeof openSupabaseCatalog>,
+  limit: number,
+) {
   const products = await read<RecordProduct[]>(
       path.join(root, "products.json"),
       [],
@@ -47,31 +51,8 @@ async function main() {
     const src = uploaded.get(r.sha256);
     if (src) return src;
     const object = "migration/" + r.sha256 + ".webp";
-    const webp = await sharp(bytes)
-      .rotate()
-      .resize({
-        width: 2400,
-        height: 2400,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 88 })
-      .toBuffer();
-    const { error } = await db.storage
-      .from("catalog")
-      .upload(object, webp, {
-        contentType: "image/webp",
-        upsert: false,
-        cacheControl: "31536000",
-      });
-    if (
-      error &&
-      !["409", "Duplicate"].includes(
-        String("statusCode" in error ? error.statusCode : ""),
-      ) &&
-      !/already exists/i.test(error.message)
-    )
-      throw error;
+    const webp = await catalogWebp(bytes, r.sha256);
+    await target.store(object, webp);
     uploaded.set(r.sha256, object);
     return object;
   }
@@ -85,32 +66,23 @@ async function main() {
     const row = manifest.find(
       (r) => r.kind === "categories" && r.owner === key,
     );
-    const { data, error } = await db
-      .from("categories")
-      .upsert(
-        {
-          original_id: c.originalId,
-          name: c.name,
-          slug: c.slug,
-          parent_id: parent,
-          ...(c.image ? { image_path: await upload(row!) } : {}),
-        },
-        { onConflict: c.originalId ? "original_id" : "slug" },
-      )
-      .select("id")
-      .single();
-    if (error) throw error;
+    const photo = c.image ? await upload(row!) : null;
+    const id = await target.category(c, parent, photo);
     if (row) row.imported = true;
-    ids.set(key, data.id);
-    return data.id;
+    ids.set(key, id);
+    return id;
   }
   let imported = 0;
+  const importedKeys = new Set<string>();
   for (const p of selected) {
     try {
       const rows = manifest
         .filter((r) => r.kind === "products" && r.owner === p.key)
         .sort((a, b) => a.position - b.position);
-      if (rows.length !== p.images.length)
+      if (
+        rows.length !== p.images.length ||
+        rows.some((r, i) => r.url !== p.images[i].url)
+      )
         throw Error("Asociaciones incompletas");
       const images = [];
       for (const r of rows)
@@ -123,21 +95,20 @@ async function main() {
         });
       const categoryIds = [];
       for (const k of p.categories) categoryIds.push(await category(k));
-      const { error } = await db.rpc("import_catalog_product", {
-        p,
-        image_rows: images,
-        category_ids: categoryIds,
-        fingerprint: sha(JSON.stringify([p, images, categoryIds])),
-      });
-      if (error) throw error;
+      const fingerprint = sha(JSON.stringify([p, images, categoryIds]));
+      await target.product(p, images, categoryIds, fingerprint);
       for (const r of rows) r.imported = true;
       imported++;
+      importedKeys.add(p.key);
     } catch (e) {
       errors.push(
         p.key + ": " + (e instanceof Error ? e.message : JSON.stringify(e)),
       );
     }
-    await save(path.join(root, "image-manifest.json"), manifest);
+    if ((imported + errors.length) % 40 === 0) {
+      await save(path.join(root, "image-manifest.json"), manifest);
+      console.log(imported, "fichas importadas,", errors.length, "incidencias");
+    }
   }
   if (!Number.isFinite(limit)) {
     for (const c of categories)
@@ -166,6 +137,7 @@ async function main() {
   });
   console.log({ imported, errors });
   if (errors.length) process.exitCode = 1;
+  return importedKeys;
 }
 main().catch((e) => {
   console.error(e.message);

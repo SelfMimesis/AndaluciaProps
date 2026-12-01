@@ -1,11 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
-import { serviceUrl, serviceKey } from "./lib/connection";
+import { serviceUrl, serviceKey, localAuthUnavailable } from "./lib/connection";
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = serviceUrl,
     key = serviceKey;
   if (!url || !key) return response;
+  response.headers.set("Cache-Control", "private, no-store");
+  if (!request.cookies.getAll().some(c => c.name.startsWith("sb-")) || await localAuthUnavailable())
+    return response;
   const db = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),

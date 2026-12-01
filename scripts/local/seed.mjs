@@ -70,9 +70,10 @@ export async function seedCatalog(db, media) {
 }
 
 // Backfill only the documented sample on installations seeded before the catalogue filters.
-export async function fillSampleFilters(db) {
+export async function fillSampleFilters(db, importedKeys) {
   const { products } = JSON.parse(await readFile("data/sample.json", "utf8"));
   for (const p of products) {
+    if (importedKeys && !importedKeys.has(String(p.id))) continue;
     const { rows } = await db.query(
       "select id from public.products where original_id=$1 and source_url=$2 and description=$3 for update",
       [p.id, p.sourceUrl, p.description],

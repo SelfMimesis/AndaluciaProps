@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
+import { prepareWeb } from "./web-build.mjs";
 const envFile = existsSync(".env.local")
   ? readFileSync(".env.local", "utf8")
   : "";
@@ -17,10 +18,12 @@ const finished = (child) =>
   });
 async function ready() {
   try {
+    const health = await fetch(localBase + "/health");
     return (
-      (await fetch(localBase + "/health")).ok &&
+      health.ok &&
       (await fetch(localBase + "/rest/v1/")).ok &&
-      (await fetch(localBase + "/auth/v1/health")).ok
+      (health.headers.get("x-andalucia-auth") === "unavailable" ||
+        (await fetch(localBase + "/auth/v1/health")).ok)
     );
   } catch {
     return false;
@@ -72,6 +75,10 @@ try {
     index = args.findIndex((a) => a === "--port" || a === "-p");
   const port = index === -1 ? 3000 : Number(args[index + 1]),
     address = "http://127.0.0.1:" + port;
+  function openBrowser() {
+    if (process.platform === "win32" && process.env.AP_OPEN_BROWSER === "1")
+      run("rundll32.exe", ["url.dll,FileProtocolHandler", address]).on("error", () => console.log(address));
+  }
   let alreadyOpen = false;
   if (Number.isInteger(port) && port > 0 && port < 65536) {
     try {
@@ -86,18 +93,33 @@ try {
     } catch {}
   }
   if (alreadyOpen) {
+    openBrowser();
     console.log("La web del almacén ya está abierta en " + address + "/admin");
     if (stack) process.exitCode = await finished(stack);
   } else {
+    await prepareWeb(async () => {
+      if (await finished(run(process.execPath, ["node_modules/next/dist/bin/next", "build", "--webpack"])) !== 0)
+        throw Error("No se pudo compilar la web local.");
+    });
     const web = run(process.execPath, [
       "node_modules/next/dist/bin/next",
-      "dev",
-      "--webpack",
+      "start",
       "--hostname",
       "127.0.0.1",
       ...process.argv.slice(2),
     ]);
-    process.exitCode = await finished(web);
+    const exit = finished(web);
+    for (let i = 0; i < 80 && web.exitCode === null; i++) {
+      try {
+        const response = await fetch(address, {signal: AbortSignal.timeout(15000)});
+        if (response.ok && (await response.text()).includes("Andalucía Props")) {
+          openBrowser();
+          break;
+        }
+      } catch {}
+      await pause(500);
+    }
+    process.exitCode = await exit;
   }
 } catch (e) {
   console.error(e.message);

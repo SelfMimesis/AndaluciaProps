@@ -19,6 +19,7 @@ export default async function Layout({
             ["Productos", "/admin/productos"],
             ["Categorías", "/admin/categorias"],
             ["Solicitudes", "/admin/solicitudes"],
+            ["Calendario del equipo", "/admin/calendario"],
             ["Agenda de alquileres", "/admin/alquileres"],
             ["Contenidos", "/admin/contenidos"],
             ["Datos de la empresa", "/admin/ajustes"],

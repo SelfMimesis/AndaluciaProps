@@ -58,3 +58,10 @@ Se completó en Chrome, en escritorio y móvil, una solicitud con dos piezas con
 En PostgreSQL se comprobó la agrupación de varias reservas bajo un mismo proyecto, la privacidad entre clientes con proyectos homónimos y la disponibilidad en los días que separan dos alquileres de la misma pieza. Un solapamiento sin stock revirtió la reserva entera.
 
 Chrome cargó la fuente local Instrument Serif y mostró el título de portada en redonda. La selección con dos piezas se comprobó a 320 y 1440 px sin desplazamiento horizontal.
+# Catálogo local del 1 de diciembre de 2026
+
+Los registros del servidor de desarrollo mostraban respuestas de 25,5 a 25,8 segundos en fichas del catálogo y fotos al coincidir con reintentos de Supabase Auth. La web pública ahora utiliza un cliente sin sesión para las lecturas públicas. El listado general consulta una página de la vista pública con recuento exacto. Los filtros y la búsqueda siguen ejecutándose en PostgreSQL.
+
+En tres navegadores Chromium de escritorio recién abiertos, en este equipo y con la compilación local activa en el puerto 3000, se midieron 258, 367 y 143 ms desde el clic en «Explorar el catálogo» hasta ver el recuento y la cuadrícula. La decodificación de las seis primeras fotos terminó a los 363, 399 y 172 ms desde el clic. Esas mismas seis imágenes suman 785.474 bytes a tamaño de ficha y 93.276 bytes en las tarjetas. Las dos fuentes Junicode conservan sus mapas de caracteres y ocupan 560.272 bytes en WOFF2 frente a 1.561.108 bytes en TTF.
+
+Se verificaron los filtros en escritorio y móvil, dos resultados para Verde con Madera, dos para la etiqueta Floral, la ficha Victoriano, la búsqueda por referencia y las ocho piezas de la página 76. La revalidación de una miniatura devolvió 304 y la petición de una ruta de imagen inexistente devolvió 404. Nosotros, Portfolio, Contacto, Novedades y Selección respondieron con HTTP 200. Administración redirigió al acceso. Pasaron la compilación, la comprobación de tipos, ESLint de la aplicación y las 18 pruebas de Vitest.
