@@ -1,5 +1,8 @@
 storeDir: .tools/pnpm-store
+overrides:
+  cross-spawn@7.0.6: 7.1.0
 allowBuilds:
   sharp: true
   esbuild: true
   '@embedded-postgres/windows-x64': true
+  '@embedded-postgres/linux-x64': false
