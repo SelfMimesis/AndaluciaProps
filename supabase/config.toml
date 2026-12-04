@@ -19,6 +19,10 @@ additional_redirect_urls = ["http://127.0.0.1:3000"]
 enable_signup = true
 [auth.email]
 enable_confirmations = true
+otp_expiry = 600
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
 [storage]
 enabled = true
 file_size_limit = "12MiB"

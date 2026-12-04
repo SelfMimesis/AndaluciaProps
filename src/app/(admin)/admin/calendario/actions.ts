@@ -1,8 +1,16 @@
 "use server";
 import { z } from "zod";
 import { requireStaff } from "@/lib/supabase";
+import { labels } from "@/features/rental/desk";
+import { wall } from "@/features/calendar/model";
+import { groupsSchema } from "@/features/calendar/rentals";
 import type {
   CalendarResult,
+  CalendarPeriod,
+  CalendarProduct,
+  RentalFilter,
+  CalendarProject,
+  RentalMovement,
   Draft,
   TeamEvent,
 } from "@/features/calendar/model";
@@ -12,7 +20,9 @@ const schema = z.object({
   id: z.uuid(),
   version: z.number().int().nonnegative(),
   title: z.string().trim().min(1).max(160),
-  kind: z.enum(["turno", "reunion", "tarea", "ausencia"]),
+  kind: z.enum(["recogida", "entrega", "evento"]),
+  project_id: z.uuid().nullable(),
+  new_project: z.string().trim().max(240),
   assignee: z.string().trim().max(120),
   location: z.string().trim().max(240),
   notes: z.string().max(4000),
@@ -29,21 +39,54 @@ const schema = z.object({
 export async function listEvents(
   from: string,
   to: string,
-): Promise<TeamEvent[]> {
+  filter: RentalFilter,
+): Promise<CalendarPeriod> {
   const db = await requireStaff();
   if (
     !z.iso.datetime().safeParse(from).success ||
     !z.iso.datetime().safeParse(to).success ||
     to <= from ||
-    Date.parse(to) - Date.parse(from) > 63 * 86400000
+    Date.parse(to) - Date.parse(from) > 64 * 86400000 ||
+    !z
+      .object({
+        first: z.iso.date(),
+        last: z.iso.date(),
+        product: z.uuid().nullable(),
+        page: z.int().positive().max(1000000),
+      })
+      .safeParse(filter).success ||
+    filter.last < filter.first
   )
     throw Error("Periodo no válido.");
+  const firstDay = wall(from).slice(0, 10),
+    untilDay = wall(to).slice(0, 10);
+  const lastDay = wall(new Date(Date.parse(to) - 1)).slice(0, 10);
+  const [stock, groups] = await Promise.all([
+    db.rpc("agenda_days", {
+      first_day: firstDay,
+      last_day: lastDay,
+      prop: filter.product,
+    }),
+    db
+      .rpc(
+        "rental_project_agenda",
+        {
+          first_day: filter.first,
+          last_day: filter.last,
+          prop: filter.product,
+        },
+        { count: "exact" },
+      )
+      .range((filter.page - 1) * 50, filter.page * 50 - 1),
+  ]);
+  if (stock.error || groups.error)
+    throw Error("No se pudieron consultar la ocupación y las reservas.");
   const events: TeamEvent[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await db
       .from("team_events")
       .select(
-        "id,is_recurring,title,kind,assignee,location,notes,starts_at,ends_at,all_day,email,minutes_before,version",
+        "id,is_recurring,title,kind,project_id,assignee,location,notes,starts_at,ends_at,all_day,email,minutes_before,version",
       )
       .eq("cancelled", false)
       .lt("starts_at", to)
@@ -53,7 +96,64 @@ export async function listEvents(
       .range(offset, offset + 499);
     if (error || !data) throw Error("No se pudo consultar la agenda.");
     events.push(...data);
-    if (data.length < 500) return events;
+    if (data.length < 500) break;
+  }
+  const projects: CalendarProject[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await db
+      .from("team_calendar_projects")
+      .select("id,name,color_slot")
+      .order("name")
+      .order("id")
+      .range(offset, offset + 499);
+    if (error || !data) throw Error("No se pudieron consultar los proyectos.");
+    projects.push(...data);
+    if (data.length < 500) break;
+  }
+  const movements: RentalMovement[] = [];
+  const period = {
+    first_day: firstDay,
+    until_day: untilDay,
+    prop: filter.product,
+  };
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await db
+      .rpc("team_calendar_movements", period)
+      .order("day")
+      .order("source_id")
+      .order("kind")
+      .range(offset, offset + 499);
+    if (error || !data)
+      throw Error("No se pudieron consultar las recogidas y devoluciones.");
+    for (const row of data)
+      movements.push({
+        ...row,
+        status_label: labels[row.status] ?? row.status,
+      });
+    if (data.length < 500)
+      return {
+        events,
+        projects,
+        movements,
+        occupancy: stock.data,
+        rentals: groupsSchema.parse(groups.data),
+        groupCount: groups.count ?? 0,
+      };
+  }
+}
+export async function listCalendarProducts(): Promise<CalendarProduct[]> {
+  const db = await requireStaff();
+  const products: CalendarProduct[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await db
+      .from("products")
+      .select("id,name,sku")
+      .order("name")
+      .order("id")
+      .range(offset, offset + 499);
+    if (error || !data) throw Error("No se pudieron consultar las piezas.");
+    products.push(...data);
+    if (data.length < 500) return products;
   }
 }
 function failure(message: string): CalendarResult {

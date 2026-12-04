@@ -1,0 +1,49 @@
+.banner {
+  position: fixed;
+  z-index: 9999;
+  inset-inline-start: 1rem;
+  inset-block-end: 1rem;
+  width: min(30rem, calc(100% - 2rem));
+  max-height: 80dvh;
+  overflow: auto;
+  background: #f7f7f2;
+  color: #203629;
+  border: 1px solid #bec7ba;
+  padding: 1.15rem;
+  box-shadow: 0 3px 20px #13271a24;
+  font-size: 0.875rem;
+}
+.banner h2 {
+  font-size: 1.45rem;
+  margin: 0 0 0.4rem;
+}
+.banner p {
+  margin: 0.3rem 0;
+}
+.actions,
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-block-start: 0.8rem;
+}
+.actions button {
+  flex: 1 1 7rem;
+  border: 1px solid currentColor;
+  padding: 0.55rem 0.65rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.options label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.settings {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  background: transparent;
+}

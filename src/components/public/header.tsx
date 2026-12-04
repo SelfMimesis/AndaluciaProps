@@ -8,26 +8,17 @@ import {
   useEffect,
   useLayoutEffect,
 } from "react";
-import { gsap } from "gsap";
 import {
   Search,
   ShoppingBag,
   ChevronDown,
-  Menu,
   UserRound,
-  X,
 } from "lucide-react";
 import { useCart } from "@/features/cart/store";
 import { MobileNavigation } from "./mobile-navigation";
 import { HeaderBotijo } from "./header-botijo";
-export function Wordmark() {
-  return (
-    <span className="wordmark">
-      andalucía<span className="wordmark-props">props</span>
-      <i>.</i>
-    </span>
-  );
-}
+import { Wordmark } from "./wordmark";
+import { LanguageSelect } from "@/features/i18n/language-select";
 export function Header({
   categories,
   instagram,
@@ -41,54 +32,54 @@ export function Header({
   >(null);
   const menuVisible = open === "menu" || open === "closing-menu";
   const menuButton = useRef<HTMLButtonElement>(null);
+  const restoreMenuFocus = useRef(false);
+  const menuScrollY = useRef(0);
   const finishClosing = useCallback(() => {
+    restoreMenuFocus.current = true;
     set(null);
-    menuButton.current?.focus({ preventScroll: true });
   }, []);
+  useLayoutEffect(() => {
+    if (!menuVisible && restoreMenuFocus.current) {
+      restoreMenuFocus.current = false;
+      window.scrollTo({ top: menuScrollY.current, behavior: "instant" });
+      menuButton.current?.focus({ preventScroll: true });
+    }
+  }, [menuVisible]);
   const ref = useRef<HTMLElement>(null);
   const { cart } = useCart();
   useLayoutEffect(() => {
     const header = ref.current;
-    const hero = document.querySelector<HTMLElement>("main .hero");
-    if (pathname !== "/" || !header || !hero) return;
+    const footer = document.getElementById("pie-de-pagina");
+    if (!header || !footer) return;
 
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const tint = gsap.fromTo(
-      header,
-      {
-        "--nav-tint": "rgba(15,29,23,0.83)",
-        "--nav-blur": "16px",
-        "--nav-sheen": 0.06,
-      },
-      {
-        "--nav-tint": getComputedStyle(header)
-          .getPropertyValue("--green")
-          .trim(),
-        "--nav-blur": "0px",
-        "--nav-sheen": 0,
-        ease: "sine.inOut",
-        paused: true,
-      },
-    );
-    const update = () => {
-      const bounds = hero.getBoundingClientRect();
-      const distance = Math.max(1, bounds.height - header.offsetHeight);
-      const progress = gsap.utils.clamp(0, 1, -bounds.top / distance);
-      tint.progress(reduced.matches ? Number(progress >= 1) : progress);
-      header.toggleAttribute("data-solid", progress >= 1);
+    const measureBar = () => {
+      footer.style.setProperty(
+        "--bar-height",
+        header.getBoundingClientRect().height + "px",
+      );
     };
-    update();
-    const resize = new ResizeObserver(update);
-    resize.observe(hero);
+    measureBar();
+    const resize = new ResizeObserver(measureBar);
     resize.observe(header);
-    window.addEventListener("scroll", update, { passive: true });
-    reduced.addEventListener("change", update);
+    // The entire footer fits below the bar only at the end of the document.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const atEnd = entry.isIntersecting && entry.intersectionRatio >= 1;
+        const gap = entry.boundingClientRect.top - header.offsetHeight;
+        const blend = atEnd ? 1 : entry.isIntersecting ? Math.max(0, Math.min(1, 1 - gap / 160)) : 0;
+        header.style.setProperty("--bar-merge", String(blend));
+        header.toggleAttribute("data-over-footer", atEnd);
+        if (atEnd) set((current) => (current === "catalog" ? null : current));
+      },
+      { threshold: Array.from({ length: 101 }, (_, i) => i / 100), rootMargin: "0px 0px 1px" },
+    );
+    observer.observe(footer);
     return () => {
-      window.removeEventListener("scroll", update);
-      reduced.removeEventListener("change", update);
+      observer.disconnect();
       resize.disconnect();
-      tint.revert();
-      header.removeAttribute("data-solid");
+      footer.style.removeProperty("--bar-height");
+      header.removeAttribute("data-over-footer");
+      header.style.removeProperty("--bar-merge");
     };
   }, [pathname]);
   useEffect(() => {
@@ -150,7 +141,7 @@ export function Header({
     >
       <div className="mainnav">
         {brand}
-        <nav aria-label="Principal">
+        <nav className="primary-nav" aria-label="Principal">
           <button
             aria-expanded={open === "catalog"}
             onClick={() => set(open === "catalog" ? null : "catalog")}
@@ -180,6 +171,7 @@ export function Header({
           </Link>
         </nav>
         <div className="navtools">
+          <LanguageSelect onOpen={() => set(null)} />
           <Link
             href="/cuenta"
             className="icon desktop-tool"
@@ -197,31 +189,32 @@ export function Header({
             <Search size={21} />
           </button>
           {bag}
-          <button
-            ref={menuButton}
-            className="mobile-menu icon"
-            aria-label={menuVisible ? "Cerrar menú" : "Abrir navegación"}
-            aria-controls={menuVisible ? "mobile-navigation" : undefined}
-            aria-expanded={menuVisible}
-            onClick={() => set(menuVisible ? "closing-menu" : "menu")}
-          >
-            {menuVisible ? (
-              <X size={24} />
-            ) : (
-              <Menu size={24} aria-hidden="true" />
-            )}
-          </button>
         </div>
+        <button
+          ref={menuButton}
+          type="button"
+          className="mobile-menu"
+          aria-label={menuVisible ? "Cerrar menú principal" : "Abrir navegación"}
+          aria-controls={menuVisible ? "mobile-navigation" : undefined}
+          aria-expanded={open === "menu"}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            if (!menuVisible) menuScrollY.current = window.scrollY;
+            set(menuVisible ? "closing-menu" : "menu");
+          }}
+        >
+          <span aria-hidden="true"><i /><i /><i /></span>
+        </button>
+        {menuVisible && (
+          <MobileNavigation
+            closing={open === "closing-menu"}
+            onClosed={finishClosing}
+            pathname={pathname}
+            instagram={instagram}
+            onClose={() => set(null)}
+          />
+        )}
       </div>
-      {menuVisible && (
-        <MobileNavigation
-          closing={open === "closing-menu"}
-          onClosed={finishClosing}
-          pathname={pathname}
-          instagram={instagram}
-          onClose={() => set(null)}
-        />
-      )}
       {(open === "search" || open === "catalog") && (
         <div className="navdrop">
           {open === "search" ? (

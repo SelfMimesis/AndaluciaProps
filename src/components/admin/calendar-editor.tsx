@@ -7,11 +7,13 @@ import {
   type Draft,
   type Kind,
   type CalendarResult,
+  type CalendarProject,
 } from "@/features/calendar/model";
 
 type Props = {
   initial: Draft;
   people: string[];
+  projects: CalendarProject[];
   conflict: boolean | ((value: Draft) => boolean);
   close: () => void;
   save: (d: Draft) => Promise<CalendarResult>;
@@ -26,6 +28,7 @@ type Props = {
 export function CalendarEditor({
   initial,
   people,
+  projects,
   conflict,
   close,
   save,
@@ -39,6 +42,7 @@ export function CalendarEditor({
     [confirm, setConfirm] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [following, scope] = useState(false);
+  const [creatingProject, setCreatingProject] = useState(false);
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
@@ -48,7 +52,10 @@ export function CalendarEditor({
     set((prev) => ({ ...prev, [key]: value }));
   const toggleDay = (all: boolean) =>
     set((prev) => {
-      const first = prev.start.slice(0, 10) || prev.end.slice(0, 10) || initial.start.slice(0, 10);
+      const first =
+        prev.start.slice(0, 10) ||
+        prev.end.slice(0, 10) ||
+        initial.start.slice(0, 10);
       if (all)
         return {
           ...prev,
@@ -63,11 +70,16 @@ export function CalendarEditor({
         ...prev,
         all_day: false,
         start: first + "T09:00",
-        end: (prev.end ? shift(prev.end, -1440).slice(0, 10) : first) + "T10:00",
+        end:
+          (prev.end ? shift(prev.end, -1440).slice(0, 10) : first) + "T10:00",
       };
     });
   async function submit(deleting = false) {
     if (busy) return;
+    if (!deleting && creatingProject && !d.new_project.trim()) {
+      setError("Escribe el nombre del proyecto.");
+      return;
+    }
     if (!deleting && (!d.start || !d.end || d.end <= d.start)) {
       setError("El final debe ser posterior al inicio.");
       return;
@@ -167,6 +179,40 @@ export function CalendarEditor({
               ))}
             </datalist>
           </label>
+          <label className="cal-wide">
+            Proyecto
+            <select
+              value={creatingProject ? "__new" : (d.project_id ?? "")}
+              onChange={(e) => {
+                const id = e.target.value;
+                setCreatingProject(id === "__new");
+                set((prev) => ({
+                  ...prev,
+                  project_id: id && id !== "__new" ? id : null,
+                  new_project: "",
+                }));
+              }}
+            >
+              <option value="">Sin proyecto</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value="__new">Crear proyecto…</option>
+            </select>
+          </label>
+          {creatingProject && (
+            <label className="cal-wide">
+              Nombre del proyecto
+              <input
+                required
+                maxLength={240}
+                value={d.new_project}
+                onChange={(e) => change("new_project", e.target.value)}
+              />
+            </label>
+          )}
           <label className="cal-check cal-wide">
             <input
               type="checkbox"

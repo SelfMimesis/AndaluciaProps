@@ -30,6 +30,53 @@ beforeEach(async () => {
 afterEach(async () => {
   await db?.close();
 });
+test("filtra las líneas antes de sumar un movimiento y distingue la previsión de las unidades bloqueadas", async () => {
+  const second = randomUUID();
+  await db.query(
+    "insert into products(id,name,slug,status) values($1,'Otra pieza de ensayo','otra-qa','published')",
+    [second],
+  );
+  await db.query(
+    "insert into inventory_blocks(product_id,quantity,starts_on,ends_on,reason,active) values($1,2,'2041-01-02','2041-01-02','Ensayo',true)",
+    [second],
+  );
+  await who(client);
+  const { rows } = await db.query<{ id: string }>(
+    "select submit_request($1) id",
+    [
+      JSON.stringify({
+        production: "Calendario unificado QA",
+        submission: randomUUID(),
+        transport: false,
+        pickup: "2041-01-01",
+        due: "2041-01-03",
+        items: [
+          { id: product, quantity: 1 },
+          { id: second, quantity: 3 },
+        ],
+      }),
+    ],
+  );
+  await who(owner);
+  await db.query("select review_request($1,'accept')", [rows[0].id]);
+  const movements = (prop: string | null) =>
+    db.query<{ units: number }>(
+      "select units::int from team_calendar_movements('2041-01-01','2041-01-04',$1) order by day",
+      [prop],
+    );
+  expect((await movements(null)).rows).toEqual([{ units: 4 }, { units: 4 }]);
+  expect((await movements(product)).rows).toEqual([{ units: 1 }, { units: 1 }]);
+  const occupancy = (prop: string) =>
+    db.query<{ units: number }>(
+      "select units::int from agenda_days('2041-01-02','2041-01-02',$1)",
+      [prop],
+    );
+  expect((await occupancy(product)).rows).toEqual([{ units: 0 }]);
+  expect((await occupancy(second)).rows).toEqual([{ units: 2 }]);
+  await who(client);
+  expect((await movements(second)).rows).toEqual([]);
+  await expect(occupancy(second)).rejects.toThrow("Permiso denegado");
+});
 test("agrupa proyectos por cliente y reserva cada periodo, incluso para la misma pieza", async () => {
   const send = async (name: string, periods: string[][]) => {
     const payload = {
@@ -73,6 +120,19 @@ test("agrupa proyectos por cliente y reserva cada periodo, incluso para la misma
     await who(owner);
     return db.query("select book_request($1)", [ticket]);
   };
+  const movements = async (ticket: string) =>
+    (
+      await db.query<{
+        day: string;
+        kind: string;
+        status: string;
+        source_id: string;
+        project_id: string;
+      }>(
+        "select day::text,kind,status,source_id,project_id from team_calendar_movements('2041-02-01','2041-03-01') where request_id=$1 order by day,kind",
+        [ticket],
+      )
+    ).rows;
   await who(client);
   const first = await send("Rodaje Norte", [
     ["2041-02-01", "2041-02-03"],
@@ -106,7 +166,26 @@ test("agrupa proyectos por cliente y reserva cada periodo, incluso para la misma
       ?.entries.map((x) => x.id)
       .sort(),
   ).toEqual([first, second].sort());
+  await who(owner);
+  expect(await movements(first)).toHaveLength(0);
+  await db.query("select review_request($1,'accept')", [first]);
+  const forecast = await movements(first);
+  expect(forecast.map((m) => [m.day, m.kind, m.status])).toEqual([
+    ["2041-02-01", "recogida", "in_review"],
+    ["2041-02-03", "entrega", "in_review"],
+    ["2041-02-09", "recogida", "in_review"],
+    ["2041-02-11", "entrega", "in_review"],
+  ]);
+  await who(client);
+  expect(await movements(first)).toHaveLength(0);
   await confirm(first);
+  const booked = await movements(first);
+  expect(booked.map((m) => [m.day, m.kind, m.project_id])).toEqual(
+    forecast.map((m) => [m.day, m.kind, m.project_id]),
+  );
+  expect(
+    booked.every((m) => m.status === "confirmed" && m.source_id !== first),
+  ).toBe(true);
   await confirm(second);
   const agenda = async (start: string, end: string) =>
     (
@@ -124,6 +203,10 @@ test("agrupa proyectos por cliente y reserva cada periodo, incluso para la misma
   ).toHaveLength(1);
   await expect(confirm(overlap)).rejects.toThrow(/Existencias insuficientes/);
   expect(await agenda("2041-03-01", "2041-03-10")).toHaveLength(0);
+  await db.query("select change_booking($1,'cancelled')", [
+    booked[0].source_id,
+  ]);
+  expect(await movements(first)).toHaveLength(0);
   await who(other);
   expect(await agenda("2041-02-01", "2041-02-28")).toHaveLength(0);
 });

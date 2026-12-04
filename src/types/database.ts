@@ -23,6 +23,8 @@ export interface TableRows {
     action: string;
     created_at: string;
     updated_at: string;
+    previous_state: string | null;
+    next_state: string | null;
   };
   categories: {
     id: string;
@@ -108,6 +110,14 @@ export interface TableRows {
     recipient: string;
     sent_at: string | null;
     created_at: string;
+    attempts: number;
+    retry_at: string;
+    claim_id: string | null;
+    delivery_channel: string | null;
+  };
+  photo_palettes: {
+    storage_path: string;
+    colors: number[];
   };
   product_attributes: {
     product_id: string;
@@ -258,12 +268,19 @@ export interface TableRows {
     status: string;
     created_at: string;
     updated_at: string;
+    manual_submission: string | null;
   };
   site_settings: {
     key: string;
     value: Json;
     created_at: string;
     updated_at: string;
+  };
+  team_calendar_projects: {
+    id: string;
+    name: string;
+    color_slot: number;
+    from_rental: boolean;
   };
   team_events: {
     id: string;
@@ -285,5 +302,6 @@ export interface TableRows {
     notify_at: string | null;
     sent_at: string | null;
     lease_until: string | null;
+    project_id: string | null;
   };
 }

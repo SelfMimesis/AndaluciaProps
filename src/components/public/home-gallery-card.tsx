@@ -1,0 +1,79 @@
+import Image from "next/image";
+import { PieceLink } from "./catalog-navigation";
+import { PlusButton } from "./selection-controls";
+import type { Product } from "@/features/catalog/model";
+import s from "./home-gallery.module.css";
+
+type Props = {
+  index: number;
+  name: string;
+  href: string;
+  image: { src: string; alt?: string | null; dimensions?: readonly [width: number, height: number] } | null;
+  detail?: string;
+  product?: Pick<Product, "id" | "slug" | "name">;
+};
+
+export function HomeGalleryCard({
+  index,
+  name,
+  href,
+  image,
+  detail,
+  product,
+}: Props) {
+  const localMedia = image?.src.startsWith("/media/");
+  const sceneRatio = image?.dimensions && image.dimensions[0] / image.dimensions[1];
+  return (
+    <li
+      className={product ? s.piece : s.scene}
+      style={sceneRatio ? { width: `calc(var(--scene-height) * ${sceneRatio})` } : undefined}
+    >
+      <article className={s.card}>
+        <PieceLink
+          href={href}
+          className={s.link}
+          aria-label={name}
+          prefetch={false}
+        >
+          <div className={s.frame}>
+            {image ? (
+              <Image
+                fill
+                src={
+                  image.src +
+                  (localMedia && process.env.AP_LOCAL_MEDIA_ROOT
+                    ? product
+                      ? "?size=card"
+                      : "?size=cover"
+                    : "")
+                }
+                unoptimized={localMedia || !!product}
+                alt={image.alt || name}
+                quality={sceneRatio ? 85 : undefined}
+                sizes={
+                  sceneRatio
+                    ? "auto, min(90vw, 800px)"
+                    : "(max-width: 650px) min(57.34vw, 26.67svh), min(24.67vw, 32.67svh, 320px)"
+                }
+              />
+            ) : (
+              <span className={s.missing}>Fotografía pendiente</span>
+            )}
+          </div>
+          <div className={s.caption}>
+            <span className={s.index} aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div>
+              <h3 className={product ? "piece-name" : undefined} title={product ? name : undefined}>{name}</h3>
+              {detail && <small>{detail}</small>}
+            </div>
+          </div>
+        </PieceLink>
+        {product && (
+          <PlusButton product={{ ...product, image: image?.src ?? null }} />
+        )}
+      </article>
+    </li>
+  );
+}

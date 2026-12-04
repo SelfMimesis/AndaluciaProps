@@ -2,7 +2,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Trash2, ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { track } from "@/features/measurement/browser";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/features/cart/store";
 import { todayInMadrid } from "@/features/catalog/availability";
@@ -20,6 +21,13 @@ export function Cart({
   const router = useRouter();
   const [message, set] = useState(""),
     [busy, wait] = useState(false);
+  const started = useRef(false);
+  const completed = useRef("");
+  function begin() {
+    if (started.current) return;
+    started.current = true;
+    track({ name: "begin_checkout" });
+  }
   if (!ready) return <p>Cargando selección…</p>;
   if (!cart.items.length)
     return (
@@ -31,14 +39,19 @@ export function Cart({
       </div>
     );
   return (
-    <div className="cartgrid">
+    <div className="cartgrid" onFocusCapture={e => { if (e.target.matches("input,textarea,select")) begin(); }}
+      onInvalidCapture={e => {
+        if (e.target === e.currentTarget.querySelector("input:invalid,textarea:invalid,select:invalid")) {
+          begin(); track({ name: "request_error", reason: "validation" });
+        }
+      }}>
       <div>
         {cart.items.map((i) => (
           <section key={i.key} className="selection-line" aria-label={i.name}>
             <div className="cartrow">
               {i.image ? (
                 <Image
-                  unoptimized={i.image.startsWith("/media/")}
+                  unoptimized
                   src={i.image}
                   width={74}
                   height={74}
@@ -47,7 +60,7 @@ export function Cart({
               ) : (
                 <span />
               )}
-              <Link href={"/catalogo/" + i.slug}>{i.name}</Link>
+              <Link className="piece-name" title={i.name} href={"/catalogo/" + i.slug}>{i.name}</Link>
               <input
                 aria-label={"Cantidad de " + i.name}
                 type="number"
@@ -72,9 +85,10 @@ export function Cart({
               />
               <button
                 aria-label={"Eliminar " + i.name}
-                onClick={() =>
-                  change({ items: cart.items.filter((l) => l.key !== i.key) })
-                }
+                onClick={() => {
+                  change({ items: cart.items.filter((l) => l.key !== i.key) });
+                  track({ name: "remove_from_cart", product: i.id, quantity: i.quantity });
+                }}
               >
                 <Trash2 size={17} />
               </button>
@@ -112,15 +126,24 @@ export function Cart({
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault();
+          begin();
           wait(true);
           try {
             const result = await submit(cart);
             if (result.id) {
+              if (completed.current !== result.id) {
+                completed.current = result.id;
+                track({ name: "generate_lead" });
+              }
               clear();
               set("Solicitud recibida. Referencia " + result.id);
               router.push("/cuenta/solicitudes/" + result.id);
-            } else set(result.error || "No se pudo enviar.");
+            } else {
+              track({ name: "request_error", reason: "submission" });
+              set(result.error || "No se pudo enviar.");
+            }
           } catch {
+            track({ name: "request_error", reason: "connection" });
             set("Error de conexión. Tu selección está guardada.");
           } finally {
             wait(false);

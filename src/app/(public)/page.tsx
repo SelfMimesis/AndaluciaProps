@@ -1,111 +1,60 @@
-import Image from "next/image";
-import Link from "next/link";
 import { configured } from "@/lib/supabase";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { sample, search } from "@/features/catalog/repository";
-import { emptyQuery } from "@/features/catalog/model";
-import { Hero } from "@/components/public/hero";
-import { ProductCard } from "@/components/public/cards";
-export const metadata = { alternates: { canonical: "/" } };
+import { catalogUrl, emptyQuery } from "@/features/catalog/model";
 import { featuredCategories } from "@/features/catalog/featured";
+import { Hero } from "@/components/public/hero";
+import { HomeGallery } from "@/components/public/home-gallery";
+import { HomeGalleryCard } from "@/components/public/home-gallery-card";
+export const metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", locale: "es_ES", url: "/", title: "Andalucía Props · Alquiler de atrezzo",
+    description: "Archivo de mobiliario y atrezzo en Utrera para cine, publicidad y escena.", images: ["/sample/hero.webp"] },
+};
 export default async function Home() {
-  const [{ hero }, { products }, featured] = await Promise.all([
+  const [{ hero }, { products }] = await Promise.all([
     sample(),
-    search(emptyQuery, 4),
-    featuredCategories(),
+    search(emptyQuery, 10),
   ]);
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": "Organization", name: "Andalucía Props",
+        url: new URL("/", site).href, logo: new URL("/icon.svg", site).href,
+      }).replace(/</g, "\\u003c") }} />
       <Hero photo={hero} />
-      <section className="section" id="categorias">
-        <div className="sectionhead">
-          <div>
-            <p className="eyebrow">
-              <span /> EL CATÁLOGO
-            </p>
-            <h2>
-              Explora por categoría
-            </h2>
-          </div>
-          <Link className="textlink" href="/catalogo">
-            Ver todo el catálogo <ArrowRight size={16} />
-          </Link>
-        </div>
-        <div className="categorygrid">
-          {featured.map((c) => (
-            <Link
-              className="categorycard"
-              key={c.name}
-              href={"/catalogo?categoria=" + encodeURIComponent(c.name)}
-            >
-              {c.src && (
-                <div className="categoryimg">
-                  <Image
-                    unoptimized={c.src.startsWith("/media/")}
-                    src={c.src + (process.env.AP_LOCAL_MEDIA_ROOT && c.src.startsWith("/media/") ? "?size=card" : "")}
-                    alt={c.alt}
-                    fill
-                    sizes="(max-width: 650px) 50vw, 25vw"
-                  />
-                </div>
-              )}
-              <div>
-                <h3>{c.name}</h3>
-                <ArrowUpRight size={20} />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <section className="section newsection">
-        <div className="sectionhead">
-          <div>
-            <p className="eyebrow">
-              <span /> MOBILIARIO Y ATREZZO
-            </p>
-            <h2>
-              {configured ? "Nuevas incorporaciones" : "Selección del archivo"}
-            </h2>
-          </div>
-          <Link className="textlink" href="/catalogo">
-            Ver todas las piezas <ArrowRight size={16} />
-          </Link>
-        </div>
-        <div className="productgrid">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      </section>
-      <section className="aboutstrip">
-        <div>
-          <p className="eyebrow light">
-            <span /> ANDALUCÍA PROPS
-          </p>
-          <h2>
-            Del almacén
-            <br />a la escena.
-          </h2>
-          <Link className="textlink" href="/portfolio">
-            Explorar proyectos <ArrowUpRight size={16} />
-          </Link>
-        </div>
-        <div>
-          <p>
-            Desde Utrera acompañamos a los equipos de arte en la selección de
-            mobiliario y objetos para sus producciones.
-          </p>
-          <h3>Cómo alquilar</h3>
-          <ol>
-            <li>Prepara tu selección de piezas.</li>
-            <li>Indica las fechas y los datos de tu producción.</li>
-            <li>Recibe la confirmación de disponibilidad y el presupuesto.</li>
-          </ol>
-          <Link className="textlink" href="/contacto">
-            Contactar con el almacén <ArrowUpRight size={16} />
-          </Link>
-        </div>
-      </section>
+      <HomeGallery
+        id="categorias"
+        title="Categorías"
+        catalogLink="Ver el catálogo"
+      >
+        {featuredCategories.map((c, index) => (
+          <HomeGalleryCard
+            key={c.name}
+            index={index}
+            name={c.name}
+            href={catalogUrl(emptyQuery, { category: c.category })}
+            image={c.image}
+          />
+        ))}
+      </HomeGallery>
+      <HomeGallery
+        id="ultimas-incorporaciones"
+        title={configured ? "Últimas incorporaciones" : "Selección del archivo"}
+        catalogLink="Ver las piezas"
+      >
+        {products.map((p, index) => (
+          <HomeGalleryCard
+            key={p.id}
+            index={index}
+            name={p.name}
+            href={"/catalogo/" + p.slug}
+            image={p.images[0] ?? null}
+            detail={p.categories[0]}
+            product={{ id: p.id, slug: p.slug, name: p.name }}
+          />
+        ))}
+      </HomeGallery>
     </>
   );
 }

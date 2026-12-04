@@ -1,9 +1,9 @@
 "use server";
 import { settingsSchema } from "@/features/editorial/settings";
-import { requireStaff } from "@/lib/supabase";
+import { requireOwner } from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
 export async function settingsAction(_prev: string, f: FormData) {
-  const db = await requireStaff(),
+  const db = await requireOwner(),
     v = settingsSchema.safeParse(Object.fromEntries(f));
   if (!v.success)
     return "Revisa el campo " + String(v.error.issues[0].path[0]) + ".";

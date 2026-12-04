@@ -1,7 +1,9 @@
 "use server";
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { configured, database } from "@/lib/supabase";
+import { localAuthNotice, localAuthUnavailable } from "@/lib/connection";
 export type AuthResult = { message: string; verify?: string; loginCode?: boolean };
 export async function authenticate(
   prev: AuthResult,
@@ -11,6 +13,7 @@ export async function authenticate(
     return {
       message: "Inicia el almacén desde iniciar.cmd para conectar el acceso.",
     };
+  if (await localAuthUnavailable()) return { message: localAuthNotice };
   const email = z.email().max(254).safeParse(form.get("email"));
   if (!email.success) return { message: "Introduce un correo válido." };
   const db = await database(),
@@ -27,6 +30,7 @@ export async function authenticate(
       email: email.data,
       password,
     });
+    if (error) console.warn("auth.registration_failed", error.status);
     if (error)
       return {
         message:
@@ -44,14 +48,11 @@ export async function authenticate(
       email: email.data,
       options: { shouldCreateUser: false },
     });
+    if (error) console.warn("auth.code_request_failed", error.status);
     return {
       verify: email.data,
       loginCode: true,
-      message: error
-        ? error.status === 429
-          ? "Espera un minuto antes de volver a pedir un código."
-          : "No se pudo solicitar el código de acceso. Comprueba que ya tienes cuenta y vuelve a intentarlo."
-        : codeLocation,
+      message: "Si la cuenta puede recibir un código, llegará en unos minutos. " + codeLocation,
     };
   } else if (mode === "verify") {
     const { error } = await db.auth.verifyOtp({
@@ -59,6 +60,7 @@ export async function authenticate(
       token: String(form.get("token") || "").trim(),
       type: "email",
     });
+    if (error) console.warn("auth.code_failed", error.status);
     if (error)
       return {
         verify: email.data,
@@ -80,6 +82,7 @@ export async function authenticate(
       email: email.data,
       password,
     });
+    if (error) console.warn("auth.password_failed", error.status);
     if (error)
       return error.code === "email_not_confirmed"
         ? {
@@ -99,6 +102,15 @@ export async function authenticate(
   );
 }
 export async function signOut() {
-  if (configured) await (await database()).auth.signOut();
+  let pending = false;
+  try {
+    if (configured) pending = await localAuthUnavailable() || !!(await (await database()).auth.signOut()).error;
+  } catch { pending = true; }
+  finally {
+    const jar = await cookies();
+    for (const { name } of jar.getAll())
+      if (/^sb-.+-auth-token(?:-code-verifier)?(?:\.\d+)?$/.test(name)) jar.delete(name);
+  }
+  if (pending) redirect("/acceso?salida=local");
   redirect("/");
 }

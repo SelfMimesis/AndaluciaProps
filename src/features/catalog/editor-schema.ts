@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { groupClassifications } from "./classification";
 export const productInput = z.object({
   id: z.uuid().nullable(),
   updated_at: z.string().nullable(),
@@ -19,6 +20,8 @@ export const productInput = z.object({
   attributes: z.record(
     z.string().min(1).max(80),
     z.array(z.string().min(1).max(180)).max(40),
+  ).transform(groupClassifications).refine(attributes =>
+    Object.values(attributes).every(values => values.length <= 40),
   ),
   images: z
     .array(

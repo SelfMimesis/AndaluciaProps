@@ -94,7 +94,7 @@ export async function rentalAction(
   for (const url of [
     "/admin",
     "/admin/solicitudes",
-    "/admin/alquileres",
+    "/admin/calendario",
     "/cuenta",
     ...(z.uuid().safeParse(ticket).success
       ? ["/admin/solicitudes/" + ticket, "/cuenta/solicitudes/" + ticket]

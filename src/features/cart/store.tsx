@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { z } from "zod";
+import { track } from "@/features/measurement/browser";
 const line = z.object({
   id: z.string(),
   slug: z.string(),
@@ -117,6 +118,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
               : i,
           )
         : [...c.items, { ...item, ...period, key: crypto.randomUUID() }];
+      const added = match ? Math.min(item.quantity, 9999 - match.quantity) : item.quantity;
+      if (added > 0) track({ name: "add_to_cart", product: item.id, quantity: added });
       return { ...c, items, submission: crypto.randomUUID() };
     });
   return (
