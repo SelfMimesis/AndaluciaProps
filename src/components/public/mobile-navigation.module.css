@@ -17,6 +17,9 @@
 :global(html):has(.panel) {
   overflow: hidden;
 }
+:global(html[dir="rtl"]) .panel {
+  direction: rtl;
+}
 .sheet {
   height: 100%;
   padding-top: var(--nav-height);
@@ -57,7 +60,7 @@
   font-weight: 650;
 }
 .account svg:last-child {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .account:hover {
   background: #294436;

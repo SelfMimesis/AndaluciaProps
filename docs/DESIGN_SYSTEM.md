@@ -24,3 +24,5 @@ Los filtros permanecen bajo la cabecera mientras se recorre el catálogo. En mó
 La barra de categorías usa el verde de la cabecera sobre una pista oliva clara. Su eje coincide con el centro de las flechas de los filtros, también en lectura de derecha a izquierda. La lista se desplaza de forma nativa y, cuando hay categorías fuera de vista, un indicador propio de 4 px sigue la posición real. Admite arrastre, clic en la pista y teclado.
 
 La 404 utiliza Junicode sobre el verde de la marca. El botijo de fondo comparte el reproductor del pie y muestra el dibujo estático al activar movimiento reducido. El menú móvil conserva un botón de 44 × 44 px en la esquina superior derecha en ambos sentidos de lectura. Sus tres trazos forman un aspa al abrir el menú y recuperan su posición al cerrarlo.
+
+El panel móvil se despliega por detrás del botijo y del nombre. La tinta pasa de clara a verde al cruzar el fondo marfil y recupera su color al cerrar. Las dos letras del selector de idioma se centran con el globo según la altura de las mayúsculas de Manrope.

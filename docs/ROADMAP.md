@@ -128,3 +128,5 @@ Queda pendiente del titular configurar los proyectos gratuitos, preparar el subd
 
 La página 404 utiliza el botijo de línea blanca en movimiento y enlaza al catálogo. La versión de movimiento reducido conserva el dibujo estático. El expediente y la versión imprimible del presupuesto emitido incluyen los datos del almacén para gestionar el pago en privado.
 La pantalla de carga del catálogo pertenece al listado. Una ficha inexistente devuelve HTTP 404. Las páginas de novedades, privacidad y aviso legal conservan sus direcciones explícitas, de modo que la 404 global puede responder a las direcciones desconocidas incluso con JavaScript desactivado.
+
+La marca de la cabecera móvil permanece visible al abrir y cerrar el menú. El selector de idioma centra la abreviatura con el globo tanto en móvil como en escritorio.

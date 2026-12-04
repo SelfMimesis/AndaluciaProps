@@ -34,6 +34,7 @@ export function MobileNavigation({
     const context = gsap.context(() => {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const header = panel.closest("header")!;
+      const palette = getComputedStyle(header);
       const belowBar = 100 * (1 - header.offsetHeight / panel.offsetHeight);
       motion.current = gsap
         .timeline({ onReverseComplete: onClosed })
@@ -55,6 +56,12 @@ export function MobileNavigation({
           `.${s.links} a`,
           { y: -12, opacity: 0, stagger: 0.035, duration: 0.24 },
           0.23,
+        )
+        .fromTo(
+          header,
+          { "--mobile-ink": palette.getPropertyValue("--nav-ink").trim() },
+          { "--mobile-ink": palette.getPropertyValue("--green").trim(), duration: 0.12, ease: "sine.inOut" },
+          0.06,
         );
     }, panel);
     return () => {

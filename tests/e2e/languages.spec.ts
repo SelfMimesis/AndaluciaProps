@@ -33,6 +33,7 @@ test("el idioma del catálogo se conserva y el español recupera el texto origin
     await opener.click();
     const close = page.getByRole("button", { name: "إغلاق القائمة الرئيسية" });
     await expect(close).toBeFocused();
+    await expect(page.locator("#mobile-navigation")).toHaveCSS("direction", "rtl");
     expect(await close.boundingBox()).toEqual(position);
     expect(position!.x).toBeGreaterThan((page.viewportSize()?.width ?? 0) / 2);
     await close.click();
@@ -46,7 +47,12 @@ test("el idioma del catálogo se conserva y el español recupera el texto origin
 test("el globo comparte altura con la bolsa y el menú admite teclado y clic fuera", async ({ page }) => {
   await page.goto("/catalogo");
   const trigger = page.getByRole("button", {name: "Idioma · Español"});
+  await page.evaluate(() => document.fonts.ready);
   const globe = await trigger.locator("svg").boundingBox();
+  const code = await trigger.locator("span").boundingBox();
+  expect(Math.abs(code!.y + code!.height / 2 - globe!.y - globe!.height / 2)).toBeLessThan(0.6);
+  // The text box follows the capitals rather than including the font's descenders.
+  expect(code!.height).toBeLessThan(globe!.height);
   const bag = await page.locator(".site-header .bag svg").boundingBox();
   expect(globe!.height).toBe(bag!.height);
   expect(Math.abs(globe!.y - bag!.y)).toBeLessThan(1);

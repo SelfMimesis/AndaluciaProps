@@ -22,6 +22,13 @@
   display: block;
   flex: none;
 }
+.trigger span {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .trigger span { transform: translateY(0.06em); }
+}
 .trigger:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;

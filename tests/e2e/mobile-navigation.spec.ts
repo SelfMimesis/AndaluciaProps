@@ -26,6 +26,7 @@ test("el botón de la derecha se transforma, cierra el menú y conserva el foco"
   if (!box) throw new Error("No se ve el botón del menú");
   const barBox = await bar.boundingBox();
   if (!barBox) throw new Error("No se ve la cabecera");
+  const logoBox = await brand.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(menu).toBeVisible();
   await expect(page.locator(".site-header .wordmark")).toHaveCount(1);
@@ -36,6 +37,13 @@ test("el botón de la derecha se transforma, cierra el menú y conserva el foco"
   expect(box.y).toBeLessThan(20);
   await expect(dismiss.locator("i").nth(1)).toHaveCSS("opacity", "0");
   await expect(dismiss).toBeFocused();
+  await expect(brand).toBeVisible();
+  await expect(brand).toHaveCSS("color", await menu.evaluate((el) => getComputedStyle(el).color));
+  expect(await brand.boundingBox()).toEqual(logoBox);
+  expect(await brand.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.closest("a")?.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  })).toBe(true);
   expect(await menu.boundingBox()).toEqual({
     x: 0,
     y: 0,
@@ -54,6 +62,7 @@ test("el botón de la derecha se transforma, cierra el menú y conserva el foco"
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(brand).toHaveCSS("color", light);
+  expect(await brand.boundingBox()).toEqual(logoBox);
   expect(await page.evaluate(() => window.scrollY)).toBe(y);
   await trigger.click();
   await expect(dismiss).toBeFocused();

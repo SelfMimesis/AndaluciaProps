@@ -141,7 +141,7 @@ export function Header({
     >
       <div className="mainnav">
         {brand}
-        <nav aria-label="Principal">
+        <nav className="primary-nav" aria-label="Principal">
           <button
             aria-expanded={open === "catalog"}
             onClick={() => set(open === "catalog" ? null : "catalog")}
@@ -190,31 +190,31 @@ export function Header({
           </button>
           {bag}
         </div>
+        <button
+          ref={menuButton}
+          type="button"
+          className="mobile-menu"
+          aria-label={menuVisible ? "Cerrar menú principal" : "Abrir navegación"}
+          aria-controls={menuVisible ? "mobile-navigation" : undefined}
+          aria-expanded={open === "menu"}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            if (!menuVisible) menuScrollY.current = window.scrollY;
+            set(menuVisible ? "closing-menu" : "menu");
+          }}
+        >
+          <span aria-hidden="true"><i /><i /><i /></span>
+        </button>
+        {menuVisible && (
+          <MobileNavigation
+            closing={open === "closing-menu"}
+            onClosed={finishClosing}
+            pathname={pathname}
+            instagram={instagram}
+            onClose={() => set(null)}
+          />
+        )}
       </div>
-      <button
-        ref={menuButton}
-        type="button"
-        className="mobile-menu"
-        aria-label={menuVisible ? "Cerrar menú principal" : "Abrir navegación"}
-        aria-controls={menuVisible ? "mobile-navigation" : undefined}
-        aria-expanded={open === "menu"}
-        onClick={(event) => {
-          event.currentTarget.focus({ preventScroll: true });
-          if (!menuVisible) menuScrollY.current = window.scrollY;
-          set(menuVisible ? "closing-menu" : "menu");
-        }}
-      >
-        <span aria-hidden="true"><i /><i /><i /></span>
-      </button>
-      {menuVisible && (
-        <MobileNavigation
-          closing={open === "closing-menu"}
-          onClosed={finishClosing}
-          pathname={pathname}
-          instagram={instagram}
-          onClose={() => set(null)}
-        />
-      )}
       {(open === "search" || open === "catalog") && (
         <div className="navdrop">
           {open === "search" ? (
