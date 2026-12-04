@@ -77,7 +77,7 @@ describe.sequential("Reglas PostgreSQL con datos aislados", () => {
   it("usa el pico, incluye la devolución y revierte las reservas incompatibles", async () => {
     await as("authenticated", staff);
     const book = (a: string, b: string, n: number) =>
-      db.query("select confirm_reservation($1,$2,$3::jsonb,'test')", [
+      db.query("select book_manual(gen_random_uuid(),$1,$2,$3::jsonb,'test')", [
         a,
         b,
         JSON.stringify([{ product_id: pid, quantity: n }]),

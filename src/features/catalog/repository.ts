@@ -4,6 +4,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { configured, publicDatabase } from "@/lib/supabase";
+import { swatch } from "./colors";
+import { packColor, distanceSquared } from "./color-space";
+import { photoPalette } from "@/lib/photo-palette";
+import { filmGenre } from "./classification";
 import {
   productSchema,
   normalize,
@@ -27,10 +31,23 @@ export const sample = cache(async () =>
   ),
 );
 export const pageSize = 24;
+const samplePalettes = new Map<string, Promise<number[]>>();
+function samplePalette(src: string) {
+  if (!/^\/sample\/\d+-\d+\.webp$/.test(src)) return Promise.resolve([]);
+  let palette = samplePalettes.get(src);
+  if (!palette) {
+    palette = photoPalette(path.join(process.cwd(),"data/sample-media",path.basename(src)));
+    samplePalettes.set(src,palette);
+  }
+  return palette;
+}
 export async function search(
   q: Query,
   size = pageSize,
 ): Promise<{ products: Product[]; total: number }> {
+  const hex = swatch(q.facets.Color?.at(-1) || "");
+  const rgb = hex && parseInt(hex.slice(1),16);
+  const target = typeof rgb === "number" ? packColor(rgb >> 16, (rgb >> 8) & 255, rgb & 255) : null;
   if (configured) {
     const db = publicDatabase();
     if (!q.q && !q.category && !q.tags.length && !Object.keys(q.facets).length && !q.pickup && !q.due) {
@@ -49,7 +66,7 @@ export async function search(
     const { data, error } = await db.rpc("browse_catalog", {
       term: q.q,
       category: q.category,
-      facets: q.facets,
+      facets: target === null ? q.facets : {...q.facets, Color: target},
       chosen_tags: q.tags,
       pickup: q.pickup || null,
       due: q.due || null,
@@ -63,7 +80,7 @@ export async function search(
       .parse(data);
   }
   const term = normalize(q.q);
-  const rows = (await sample()).products.filter(
+  let rows = (await sample()).products.filter(
     (p) =>
       (!q.category ||
         p.categories.some(
@@ -72,7 +89,7 @@ export async function search(
       !q.pickup &&
       (!q.tags.length || q.tags.some((t) => p.tags.includes(t))) &&
       Object.entries(q.facets).every(([k, values]) =>
-        values.some((v) => attributeValues(p.attributes[k]).includes(v)),
+        (k === "Color" && target !== null) || values.some((v) => attributeValues(p.attributes[k]).includes(v)),
       ) &&
       normalize(
         [
@@ -85,8 +102,17 @@ export async function search(
         ].join(" "),
       ).includes(term),
   );
+  const distances = new Map<string, number>();
+  if (target !== null) {
+    await Promise.all(rows.map(async p => {
+      const tones = (await Promise.all(p.images.map(i => samplePalette(i.src)))).flat();
+      distances.set(p.id,Math.min(Infinity,...tones.map(t => distanceSquared(t,target))));
+    }));
+    rows = rows.filter(p => distances.get(p.id)! <= 121);
+  }
   rows.sort(
     (a, b) =>
+      (distances.get(a.id) || 0) - (distances.get(b.id) || 0) ||
       Number(normalize(b.sku || "") === term) -
         Number(normalize(a.sku || "") === term) ||
       (q.sort === "name" ? a.name.localeCompare(b.name, "es") : 0),
@@ -121,7 +147,7 @@ export const filters = cache(async () => {
       .parse(data);
   }
   const { products } = await sample();
-  const facets: Record<string, string[]> = {};
+  const facets: Record<string, string[]> = { [filmGenre]: [] };
   for (const p of products)
     for (const [k, val] of Object.entries(p.attributes))
       for (const v of attributeValues(val))

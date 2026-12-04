@@ -9,6 +9,7 @@ export default async function Products({
   const params = await searchParams;
   const page = Math.max(1, Math.min(100000, Number(params.pagina) || 1));
   const db = await requireStaff();
+  const owner = (await db.rpc("is_owner")).data === true;
   let q = db
     .from("products")
     .select("id,name,sku,status", { count: "exact" })
@@ -27,9 +28,9 @@ export default async function Products({
         <Link className="darkbutton" href="/admin/productos/nuevo">
           Crear producto
         </Link>
-        <a download className="textlink" href="/admin/productos/exportar">
+        {owner && <a download className="textlink" href="/admin/productos/exportar">
           Exportar CSV
-        </a>
+        </a>}
         <Link href="/admin/productos/importar" className="textlink">
           Importar CSV
         </Link>

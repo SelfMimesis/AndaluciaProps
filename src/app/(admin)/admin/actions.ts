@@ -1,11 +1,14 @@
 "use server";
-import sharp from "sharp";
-import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { photoPalette } from "@/lib/photo-palette";
+import { encodeCatalogPhoto } from "@/lib/catalog-photo";
+import { createHash, randomUUID } from "node:crypto";
+import { link, mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+import { serviceKey, serviceUrl } from "@/lib/connection";
 import { productInput } from "@/features/catalog/editor-schema";
 export async function saveProduct(raw: unknown) {
   const db = await requireStaff();
@@ -40,34 +43,45 @@ export async function uploadPhoto(form: FormData) {
     file.size === 0
   )
     return { error: "Selecciona una imagen de hasta 12 MiB." };
+  let bytes: Buffer;
   try {
-    const img = sharp(Buffer.from(await file.arrayBuffer()), {
-      failOn: "warning",
-      limitInputPixels: 48000000,
-    });
-    const meta = await img.metadata();
-    if (!["jpeg", "png", "webp", "avif", "heif"].includes(meta.format || ""))
-      return { error: "Formato no permitido." };
-    const bytes = await img
-      .rotate()
-      .resize({
-        width: 2400,
-        height: 2400,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 88 })
-      .toBuffer();
+    bytes = await encodeCatalogPhoto(
+      Buffer.from(await file.arrayBuffer()),
+      48000000,
+    );
+  } catch {
+    return { error: "No se pudo decodificar la imagen." };
+  }
+  try {
     const path =
       "uploads/" + createHash("sha256").update(bytes).digest("hex") + ".webp";
+    const palette = await photoPalette(bytes);
+    const indexed = await db.from("photo_palettes").upsert({storage_path:path,colors:palette},{onConflict:"storage_path",ignoreDuplicates:true});
+    if(indexed.error) return {error:"No se pudo indexar el color de la fotografía."};
     if (process.env.AP_LOCAL_MEDIA_ROOT) {
       await mkdir(join(process.env.AP_LOCAL_MEDIA_ROOT, "uploads"), {
         recursive: true,
       });
-      await writeFile(join(process.env.AP_LOCAL_MEDIA_ROOT, path), bytes);
+      const target = join(process.env.AP_LOCAL_MEDIA_ROOT, path);
+      const temporary = target + "." + randomUUID() + ".tmp";
+      await writeFile(temporary, bytes, { flag: "wx" });
+      try {
+        await link(temporary, target);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      } finally {
+        await unlink(temporary);
+      }
       return { path };
     }
-    const { error } = await db.storage.from("catalog").upload(path, bytes, {
+    const token = process.env.CATALOG_UPLOAD_TOKEN;
+    if (!token || !serviceUrl || !serviceKey)
+      return { error: "Falta configurar el servicio privado de fotografías." };
+    const storage = createClient(serviceUrl, serviceKey, {
+      global: { headers: { Authorization: "Bearer " + token } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    }).storage;
+    const { error } = await storage.from("catalog").upload(path, bytes, {
       contentType: "image/webp",
       cacheControl: "31536000",
     });
@@ -75,7 +89,7 @@ export async function uploadPhoto(form: FormData) {
       return { error: "Error al subir la imagen." };
     return { path };
   } catch {
-    return { error: "No se pudo decodificar la imagen." };
+    return { error: "No se pudo guardar la fotografía en el almacén." };
   }
 }
 export async function bulkStatus(ids: string[], status: string) {

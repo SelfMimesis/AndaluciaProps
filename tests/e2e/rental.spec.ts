@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { createServerClient } from "@supabase/ssr";
 import { spawnSync } from "node:child_process";
 test("registro, conversación y alquiler completo con dos cuentas", async ({
   browser,
@@ -11,7 +13,7 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
     process.env.AP_STACK_TEST !== "1",
     "Solo contra el almacén de pruebas aislado.",
   );
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   expect(baseURL).toBe("http://127.0.0.1:3084");
   const key = randomUUID().slice(0, 8),
     email = "cliente-" + key + "@example.test",
@@ -32,9 +34,64 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
     await admin.getByLabel("Correo electrónico").fill(owner);
     await admin.getByLabel("Contraseña").fill(pw);
     await admin.getByRole("button", { name: "Acceder al panel" }).click();
+    await admin.getByRole("button", { name: "Vincular autenticador" }).click();
+    const secret = await admin
+      .getByLabel("Clave para tu aplicación de autenticación")
+      .inputValue();
+    const bits = [...secret]
+      .map((ch) =>
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+          .indexOf(ch)
+          .toString(2)
+          .padStart(5, "0"),
+      )
+      .join("");
+    const seed = Buffer.from(
+      (bits.match(/[01]{8}/g) || []).map((byte) => parseInt(byte, 2)),
+    );
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const mac = createHmac("sha1", seed).update(counter).digest();
+    const otpValue =
+      (mac.readUInt32BE(mac[mac.length - 1] & 15) & 0x7fffffff) % 1000000;
+    await admin
+      .getByLabel("Código del autenticador")
+      .fill(String(otpValue).padStart(6, "0"));
+    await admin.getByRole("button", { name: "Verificar y entrar" }).click();
     await expect(
       admin.getByRole("heading", { name: "Panel del almacén" }),
     ).toBeVisible();
+    const jar = await admin.context().cookies();
+    const sessionCookies = jar.filter((c) => c.name.startsWith("sb-"));
+    expect(sessionCookies.length).toBeGreaterThan(0);
+    expect(
+      sessionCookies.every((c) => c.httpOnly && c.sameSite === "Lax"),
+    ).toBe(true);
+    if (info.project.name === "desktop") {
+      const api = process.env.AP_SUPABASE_URL!;
+      const db = createServerClient(
+        api,
+        process.env.AP_SUPABASE_PUBLISHABLE_KEY!,
+        {
+          cookies: { getAll: () => sessionCookies, setAll() {} },
+        },
+      );
+      const { data } = await db.auth.getSession();
+      const race = spawnSync(
+        process.execPath,
+        ["tests/supabase/concurrency.mjs"],
+        {
+          env: {
+            ...process.env,
+            NEXT_PUBLIC_SUPABASE_URL: api,
+            TEST_STAFF_ACCESS_TOKEN: data.session?.access_token,
+          },
+          encoding: "utf8",
+          timeout: 15000,
+        },
+      );
+      expect(race.status, race.stderr).toBe(0);
+    }
     await admin.screenshot({ path: info.outputPath("panel.png") });
     expect(
       await admin.evaluate(
@@ -46,6 +103,8 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
     await admin.locator("[name=sku]").focus();
     await expect(admin.locator("[name=slug]")).toHaveValue("pieza-qa-" + key);
     await admin.locator("[name=sku]").fill("QA-" + key);
+    await admin.getByLabel("Estilo / Época").fill("Art Déco");
+    await admin.getByLabel(/Género cinematográfico/).fill("Drama, Misterio");
     await admin.locator("[name=status]").selectOption("published");
     await admin.getByLabel("Unidades inventariadas").fill("1");
     await admin
@@ -53,7 +112,7 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
       .check();
     await admin
       .locator("input[type=file]")
-      .setInputFiles("public/sample/26313-01.webp");
+      .setInputFiles("data/sample-media/26313-01.webp");
     await expect(admin.locator(".photoeditor img")).toBeVisible();
     await admin.getByRole("button", { name: "Guardar producto" }).click();
     await expect(admin).toHaveURL(/\/admin\/productos$/);
@@ -67,6 +126,11 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
     await admin.goto("/admin/descuentos");
     await expect(admin).toHaveURL(/\/admin$/);
     await page.goto("/catalogo/pieza-qa-" + key);
+    const specs = page.locator("dl.specs");
+    await expect(specs.getByText("Estilo / Época", { exact: true })).toBeVisible();
+    const genres = specs.locator("div").filter({ has: page.getByText("Género cinematográfico", { exact: true }) });
+    await expect(genres).toContainText("Drama");
+    await expect(genres).toContainText("Misterio");
     await expect(
       page.getByRole("button", { name: /, Disponible$/ }).first(),
     ).toBeEnabled();
@@ -99,6 +163,13 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
     await page.getByRole("button", { name: "Crear mi cuenta" }).click();
     await expect(page.getByLabel("Código de verificación")).toBeVisible();
     const inbox = "http://127.0.0.1:55585/api/v1";
+    const headers = {
+      authorization:
+        "Basic " +
+        Buffer.from(
+          (await readFile(".tools/rental-qa/mailpit.auth", "utf8")).trim(),
+        ).toString("base64"),
+    };
     let otp = "";
     await expect
       .poll(
@@ -106,11 +177,14 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
           const list = await (
             await request.get(
               inbox + "/search?query=" + encodeURIComponent("to:" + email),
+              { headers },
             )
           ).json();
           if (!list.messages?.length) return false;
           const mail = await (
-            await request.get(inbox + "/message/" + list.messages[0].ID)
+            await request.get(inbox + "/message/" + list.messages[0].ID, {
+              headers,
+            })
           ).json();
           otp =
             (String(mail.Text) + " " + String(mail.HTML)).match(
@@ -129,6 +203,23 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
     await page.getByRole("button", { name: "Enviar solicitud" }).click();
     await expect(page).toHaveURL(/cuenta\/solicitudes\/[a-f0-9-]+/);
     const ticket = page.url().split("/").pop();
+    expect((await request.get(inbox + "/info")).status()).toBe(401);
+    await expect
+      .poll(
+        async () => {
+          const response = await request.get(
+            inbox + "/search?query=" + encodeURIComponent("to:" + email),
+            { headers },
+          );
+          return Number(
+            (await response.json()).messages?.filter((m: { Subject: string }) =>
+              m.Subject.startsWith("Hemos recibido"),
+            ).length,
+          );
+        },
+        { timeout: 45000 },
+      )
+      .toBe(1);
     await page
       .getByLabel("Tu mensaje")
       .fill("Necesitamos recogida por la mañana.");
@@ -158,6 +249,21 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
     await expect(admin.locator(".offer h2")).toContainText("121,00");
     await page.reload();
     await expect(page.locator(".msg-staff")).toContainText("a las diez");
+    const payment = page.getByRole("complementary", { name: "Pago del alquiler" });
+    await expect(payment).toContainText("fuera de la web");
+    await expect(payment.locator('a[href^="mailto:"]')).toBeVisible();
+    const warehouseEmail = payment.locator('a[href^="mailto:"]');
+    const warehousePhone = payment.locator('a[href^="tel:"]');
+    await expect(warehouseEmail).toHaveAttribute("href", "mailto:" + await warehouseEmail.innerText());
+    await expect(warehousePhone).toHaveAttribute("href", "tel:" + (await warehousePhone.innerText()).replace(/[^\d+]/g, ""));
+    const printable = page.getByRole("link", { name: /Versión para imprimir/ });
+    await printable.click();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".quote-sheet .quote-payment")).toContainText("fuera de la web");
+    await expect(page.locator(".quote-sheet .quote-payment a")).toHaveCount(2);
+    await expect(page.locator(".quote-sheet .quote-payment")).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+    await page.goBack();
     await page.getByRole("button", { name: "Aceptar presupuesto" }).click();
     await expect(page.locator(".offer")).toContainText("Aceptado");
     await admin.reload();
@@ -168,11 +274,45 @@ test("registro, conversación y alquiler completo con dos cuentas", async ({
       admin.getByRole("button", { name: "Registrar entrega" }),
     ).toBeVisible();
     await admin.goto("/admin/alquileres?desde=2035-02-01&hasta=2035-02-03");
+    await expect(admin).toHaveURL(
+      /\/admin\/calendario\?desde=2035-02-01&hasta=2035-02-03/,
+    );
+    await expect(admin.locator(".fc-view")).toHaveCount(1);
+    await expect(
+      admin
+        .locator("#reservas")
+        .getByRole("heading", { name: "Ensayo aislado " + key }),
+    ).toBeVisible();
+    await expect(
+      admin
+        .getByRole("navigation", { name: "Administración" })
+        .getByRole("link", { name: "Agenda de alquileres" }),
+    ).toHaveCount(0);
     await expect(
       admin
         .locator(".project-group")
         .getByText("Segunda pieza QA " + key, { exact: false }),
     ).toHaveCount(0);
+    await admin.getByRole("button", { name: "Filtros" }).click();
+    const piece = admin.locator('select[name="pieza"]');
+    await piece.selectOption({ label: "QA-" + key + " · Pieza QA " + key });
+    await admin.getByRole("button", { name: "Consultar fechas" }).click();
+    await expect(admin.locator(".cal-stock")).toHaveCount(3);
+    await expect(admin.locator(".cal-stock").first()).toContainText(
+      "1 unidad comprometida",
+    );
+    await expect(
+      admin
+        .locator(".cal-event-copy")
+        .filter({ hasText: "Ensayo aislado " + key }),
+    ).toHaveCount(2);
+    await admin.locator(".cal-stock").nth(1).click();
+    await expect(admin.getByLabel("Vista del calendario")).toHaveValue(
+      "timeGridDay",
+    );
+    await expect(admin.locator("#reservas > p").first()).toContainText(
+      "2 feb 2035",
+    );
     const publicPiece = await browser.newPage({ baseURL });
     try {
       await publicPiece.goto("/catalogo/pieza-qa-" + key);

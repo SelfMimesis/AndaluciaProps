@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { saveProduct, uploadPhoto } from "@/app/(admin)/admin/actions";
 import { attributeValues } from "@/features/catalog/model";
+import { filmGenre, stylePeriod } from "@/features/catalog/classification";
 import {
   editorialSlug,
   type ProductInput,
@@ -29,7 +30,7 @@ export function Editor({
     [uploading, upload] = useState(false);
   const [attrs, attributes] = useState(
     Object.entries(initial.attributes)
-      .filter(([name]) => name !== "Material" && name !== "Color")
+      .filter(([name]) => !["Material", "Color", stylePeriod, filmGenre].includes(name))
       .map(([k, v]) => k + " = " + v.join(", "))
       .join("\n"),
   );
@@ -39,6 +40,8 @@ export function Editor({
   const [materials, setMaterials] = useState(
     (initial.attributes.Material || []).join(", "),
   );
+  const [styles, setStyles] = useState((initial.attributes[stylePeriod] || []).join(", "));
+  const [genres, setGenres] = useState((initial.attributes[filmGenre] || []).join(", "));
   const router = useRouter();
   function move(from: number, to: number) {
     if (to < 0 || to >= images.length) return;
@@ -66,8 +69,10 @@ export function Editor({
         for (const [key, value] of [
           ["Color", colors],
           ["Material", materials],
+          [stylePeriod, styles],
+          [filmGenre, genres],
         ]) {
-          const list = attributeValues(value);
+          const list = attributeValues(value.replace(/[،，、]/g, ","));
           if (list.length)
             mapped[key] = [...new Set([...(mapped[key] || []), ...list])];
         }
@@ -156,8 +161,17 @@ export function Editor({
         </label>
       </div>
       <label>
+        {stylePeriod}
+        <input value={styles} onChange={e => setStyles(e.target.value)} placeholder="Art Déco, Victoriano" />
+      </label>
+      <label>
+        {filmGenre}
+        <input value={genres} onChange={e => setGenres(e.target.value)} placeholder="Drama, Comedia" />
+        <small>Separa los géneros por comas.</small>
+      </label>
+      <label>
         Otros atributos{" "}
-        <small>Una línea por atributo. Por ejemplo, Estilo = Victoriano</small>
+        <small>Una línea por atributo. Por ejemplo, Acabado = Mate</small>
         <textarea value={attrs} onChange={(e) => attributes(e.target.value)} />
       </label>
       <label>

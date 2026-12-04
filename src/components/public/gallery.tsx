@@ -26,7 +26,7 @@ export function Gallery({
         aria-label={"Ampliar " + name}
       >
         <Image
-          unoptimized={img.src.startsWith("/media/")}
+          unoptimized
           src={img.src}
           alt={img.alt || name}
           fill
@@ -45,7 +45,7 @@ export function Gallery({
               onClick={() => set(i)}
             >
               <Image
-                unoptimized={img.src.startsWith("/media/")}
+                unoptimized
                 src={img.src}
                 width={80}
                 height={80}
@@ -74,7 +74,7 @@ export function Gallery({
           <X />
         </button>
         <Image
-          unoptimized={img.src.startsWith("/media/")}
+          unoptimized
           src={img.src}
           alt={img.alt || name}
           width={1400}

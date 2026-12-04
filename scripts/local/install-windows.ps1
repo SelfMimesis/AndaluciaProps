@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$ProjectRoot, [switch]$RebuildAuth)
+param([string]$ProjectRoot, [switch]$RebuildAuth, [switch]$DockerAuth)
 
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
@@ -69,7 +69,7 @@ Install-ZipProgram 'mailpit.exe' $native '0408a79287f5fbd5a87f9c8b609b6aa7f262e4
 
 $auth = Join-Path $native 'auth.exe'
 $authDigest = 'f2d723794cdda96c767f36a29fba24d8e929b13d9de320c037f5fd0ac74ce0a0'
-if ($RebuildAuth -or -not (Test-Digest $auth $authDigest)) {
+if (-not $DockerAuth -and ($RebuildAuth -or -not (Test-Digest $auth $authDigest))) {
     $goTool = Join-Path $native 'go/bin/go.exe'
     if (-not (Test-Digest $goTool '8328d44e29aafb5779e4424c639fa18cbd0a437cf71faa0b0f1ccc7b2c6fb98c')) {
         $goZip = Get-Archive 'go1.27.4.windows-amd64.zip' 'https://go.dev/dl/go1.27.4.windows-amd64.zip' '178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e'
@@ -124,7 +124,9 @@ if ($RebuildAuth -or -not (Test-Digest $auth $authDigest)) {
 }
 & (Join-Path $rest 'postgrest.exe') --version
 if ($LASTEXITCODE -ne 0) { throw 'PostgREST version check failed' }
-& $auth version
-if ($LASTEXITCODE -ne 0) { throw 'Auth version check failed' }
+if (-not $DockerAuth) {
+    & $auth version
+    if ($LASTEXITCODE -ne 0) { throw 'Auth version check failed' }
+}
 & (Join-Path $native 'mailpit.exe') version --no-release-check
 if ($LASTEXITCODE -ne 0) { throw 'Mailpit version check failed' }

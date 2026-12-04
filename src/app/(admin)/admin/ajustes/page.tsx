@@ -1,8 +1,8 @@
 import { getSettings } from "@/features/editorial/settings";
-import { requireStaff } from "@/lib/supabase";
+import { requireOwner } from "@/lib/supabase";
 import { CompanyForm } from "@/components/admin/company-form";
 export default async function Settings() {
-  await requireStaff();
+  await requireOwner();
   const { value, version } = await getSettings();
   return (
     <>

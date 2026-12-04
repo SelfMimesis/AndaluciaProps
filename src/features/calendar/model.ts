@@ -1,25 +1,62 @@
+import type { RentalGroups } from "./rentals";
+
 export const zone = "Europe/Madrid";
 export const kinds = {
-  turno: { name: "Turno", plural: "Turnos", ink: "#245b47", fill: "#dceee2" },
-  reunion: {
-    name: "Reunión",
-    plural: "Reuniones",
-    ink: "#355d86",
-    fill: "#e1ecf8",
-  },
-  tarea: { name: "Tarea", plural: "Tareas", ink: "#80532d", fill: "#f8e9d7" },
-  ausencia: {
-    name: "Ausencia",
-    plural: "Ausencias",
-    ink: "#864e4b",
-    fill: "#f6e5e0",
-  },
+  recogida: { name: "Recogida", legend: "Recogidas" },
+  entrega: { name: "Entrega", legend: "Entregas y devoluciones" },
+  evento: { name: "Evento", legend: "Evento" },
 } as const;
 export type Kind = keyof typeof kinds;
+export type CalendarProject = { id: string; name: string; color_slot: number };
+export type RentalMovement = {
+  source_id: string;
+  request_id: string | null;
+  project_id: string | null;
+  status: string;
+  status_label: string;
+  kind: "recogida" | "entrega";
+  day: string;
+  units: number;
+};
+export type CalendarPeriod = {
+  events: TeamEvent[];
+  projects: CalendarProject[];
+  movements: RentalMovement[];
+  occupancy: { day: string; units: number }[];
+  rentals: RentalGroups;
+  groupCount: number;
+};
+export type RentalFilter = {
+  first: string;
+  last: string;
+  product: string | null;
+  page: number;
+};
+export type CalendarProduct = { id: string; name: string; sku: string | null };
+export type CalendarInitial = {
+  first: string;
+  last: string;
+  product: CalendarProduct | null;
+  page: number;
+};
+export function projectColors(project?: CalendarProject) {
+  if (!project) return { ink: "#414b46", edge: "#718078", fill: "#edf0ed" };
+  // Successive slots are spaced around the colour wheel. Filtering never reassigns a colour.
+  const hue = ((151 + (project.color_slot - 1) * 137.508) % 360).toFixed(3);
+  return {
+    ink: `hsl(${hue} 57% 23%)`,
+    edge: `hsl(${hue} 55% 37%)`,
+    fill: `hsl(${hue} 54% 92%)`,
+  };
+}
+export function visibleKind(kind: TeamEvent["kind"]): Kind {
+  return kind === "recogida" || kind === "entrega" ? kind : "evento";
+}
 export type TeamEvent = {
   id: string;
   title: string;
-  kind: Kind;
+  kind: Kind | "turno" | "reunion" | "tarea" | "ausencia";
+  project_id: string | null;
   assignee: string;
   location: string;
   notes: string;
@@ -35,6 +72,8 @@ export type Draft = {
   id: string;
   title: string;
   kind: Kind;
+  project_id: string | null;
+  new_project: string;
   assignee: string;
   location: string;
   notes: string;
@@ -71,7 +110,9 @@ export function blank(start: string, end?: string, allDay = false): Draft {
   return {
     id: crypto.randomUUID(),
     title: "",
-    kind: "turno",
+    kind: "evento",
+    project_id: null,
+    new_project: "",
     assignee: "",
     location: "",
     notes: "",
@@ -90,7 +131,9 @@ export function edit(row: TeamEvent): Draft {
   return {
     id: row.id,
     title: row.title,
-    kind: row.kind,
+    kind: visibleKind(row.kind),
+    project_id: row.project_id,
+    new_project: "",
     assignee: row.assignee,
     location: row.location,
     notes: row.notes,

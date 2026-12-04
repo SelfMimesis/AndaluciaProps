@@ -6,12 +6,7 @@ import { gsap } from "gsap";
 import { ArrowUpRight, Search, UserRound } from "lucide-react";
 import s from "./mobile-navigation.module.css";
 
-const links = [
-  ["Catálogo", "/catalogo"],
-  ["Nosotros", "/nosotros"],
-  ["Proyectos", "/portfolio"],
-  ["Novedades", "/novedades"],
-];
+import { navigationLinks } from "./navigation-links";
 
 export function MobileNavigation({
   closing,
@@ -39,7 +34,6 @@ export function MobileNavigation({
     const context = gsap.context(() => {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const header = panel.closest("header")!;
-      const colors = getComputedStyle(header);
       const belowBar = 100 * (1 - header.offsetHeight / panel.offsetHeight);
       motion.current = gsap
         .timeline({ onReverseComplete: onClosed })
@@ -57,16 +51,6 @@ export function MobileNavigation({
           duration: 0.38,
           ease: "power2.out",
         })
-        .fromTo(
-          header,
-          { "--menu-ink": colors.getPropertyValue("--nav-ink").trim() },
-          {
-            "--menu-ink": colors.getPropertyValue("--green").trim(),
-            duration: 0.13,
-            ease: "sine.inOut",
-          },
-          0.045,
-        )
         .from(
           `.${s.links} a`,
           { y: -12, opacity: 0, stagger: 0.035, duration: 0.24 },
@@ -114,7 +98,7 @@ export function MobileNavigation({
             <ArrowUpRight size={20} aria-hidden="true" />
           </Link>
           <div className={s.links}>
-            {links.map(([name, href]) => (
+            {navigationLinks.map(([name, href]) => (
               <Link
                 key={href}
                 href={href}

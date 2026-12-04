@@ -25,7 +25,12 @@ export async function importCsv(_old: string, data: FormData) {
       .max(100)
       .parse(
         parse(await file.text(), {
-          columns: true,
+          columns: (columns: string[]) => {
+            const expected = Object.keys(row.shape);
+            if (columns.length !== expected.length || !expected.every(key => columns.includes(key)))
+              throw Error("Cabeceras no válidas");
+            return columns;
+          },
           bom: true,
           skip_empty_lines: true,
           cast: (v: string) => (/^'[=+@\-\t\r]/.test(v) ? v.slice(1) : v),

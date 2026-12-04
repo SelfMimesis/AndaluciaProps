@@ -1,3 +1,4 @@
+import { photoPalette } from "../../src/lib/photo-palette";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -47,6 +48,7 @@ export async function openWarehouse() {
       try {
         await writeFile(temp, bytes);
         await rename(temp, file);
+        await db.query("insert into public.photo_palettes values($1,$2) on conflict do nothing",[object,await photoPalette(bytes)]);
       } finally {
         await rm(temp, { force: true });
       }

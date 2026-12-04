@@ -341,50 +341,6 @@
   align-items: center;
 }
 
-.booking-calendar {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
-  border-left: 1px solid var(--rule);
-  margin: 14px 0 24px;
-}
-.booking-calendar > b,
-.booking-calendar > a {
-  padding: 8px;
-  border-right: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  font-size: 13px;
-}
-.booking-calendar > a {
-  min-height: 48px;
-  display: flex;
-  gap: 4px;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.booking-calendar > b {
-  background: #e9ecdf;
-}
-.booking-calendar .occupied {
-  background: var(--green);
-  color: var(--paper);
-}
-.booking-calendar .occupied strong {
-  color: #dbe2be;
-}
-.booking-calendar a:hover {
-  text-decoration: underline;
-}
-@media (max-width: 640px) {
-  .booking-calendar > b,
-  .booking-calendar > a {
-    padding: 4px;
-  }
-  .booking-calendar small {
-    display: none;
-  }
-}
 
 .quote-sheet {
   width: min(800px, calc(100% - 40px));
@@ -397,6 +353,16 @@
   font-size: 32px;
   margin: 20px 0;
 }
+.quote-payment {
+  margin-block: 1.5rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--olive);
+  break-inside: avoid;
+}
+.quote-payment p { margin-block: .35rem; }
+.quote-payment div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+[dir="rtl"] .quote-payment div { justify-content: flex-end; }
+.quote-payment a { text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
 .quote-sheet .offer-lines {
   margin-top: 22px;
 }

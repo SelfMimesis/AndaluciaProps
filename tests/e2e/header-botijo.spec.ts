@@ -8,25 +8,40 @@ async function scrollToY(page: Page, top: number) {
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(top);
 }
 
-test("el botijo gira con el scroll, se detiene y recupera su orientación", async ({
+const orientation = (page: Page) =>
+  page.locator(".header-botijo mask").evaluate((mask) => mask.innerHTML);
+
+test("el botijo del menú gira con el scroll, se detiene y recupera su orientación", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/catalogo");
   const logo = page.locator(".header-botijo");
-  await expect(logo).toHaveAttribute("data-ready", "");
-  const pose = () =>
-    logo.locator("path").evaluateAll((paths) =>
-      paths
-        .filter((p) => !p.closest('[style*="display: none"]'))
-        .map((p) => p.getAttribute("d"))
-        .join(" "),
-    );
+  await expect(logo).toHaveAttribute("fill", "currentColor");
+  const pose = () => orientation(page);
   const first = await pose();
-  expect(first).toContain("C");
   await expect(logo.locator("image")).toHaveCount(0);
+  const barHeight =
+    (await page.evaluate(() => innerWidth)) <= 700 ? "56px" : "64px";
+  await expect(page.locator(".mainnav")).toHaveCSS("height", barHeight);
+  const handleWidth = () =>
+    logo
+      .locator("mask g path")
+      .first()
+      .evaluate((handle) => (handle as SVGPathElement).getBBox().width);
+  const faceOn = await handleWidth();
+  for (const offset of [128, 384]) {
+    await scrollToY(page, offset);
+    await expect.poll(handleWidth).toBeLessThan(faceOn);
+    expect(await handleWidth()).toBeGreaterThanOrEqual(faceOn * 0.75);
+    await expect(logo.locator("mask use").last()).toHaveAttribute(
+      "href",
+      offset === 128 ? /-spout$/ : /-mouth$/,
+    );
+  }
   await scrollToY(page, 256);
-  await expect.poll(pose).not.toBe(first);
+  await expect.poll(handleWidth).toBe(faceOn);
+  await expect.poll(pose).not.toEqual(first);
   const turned = await pose();
   await page.evaluate(
     () =>
@@ -34,11 +49,11 @@ test("el botijo gira con el scroll, se detiene y recupera su orientación", asyn
         requestAnimationFrame(() => requestAnimationFrame(() => done())),
       ),
   );
-  expect(await pose()).toBe(turned);
+  expect(await pose()).toEqual(turned);
   await scrollToY(page, 512);
-  await expect.poll(pose).toBe(first);
+  await expect.poll(pose).toEqual(first);
   await scrollToY(page, 256);
-  await expect.poll(pose).toBe(turned);
+  await expect.poll(pose).toEqual(turned);
 });
 
 test("el movimiento reducido conserva el SVG de reposo y las dimensiones", async ({
@@ -51,15 +66,18 @@ test("el movimiento reducido conserva el SVG de reposo y las dimensiones", async
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/catalogo");
   const logo = page.locator(".header-botijo");
-  await expect(logo).toHaveCSS("background-image", /botijo-reposo\.svg/);
+  await expect(logo).toBeVisible();
+  await expect(logo.locator("rect[mask]")).toHaveCount(1);
+  const resting = await orientation(page);
   const size = () => logo.evaluate((el) => [el.clientWidth, el.clientHeight]);
   const original = await size();
   await scrollToY(page, 128);
+  expect(await orientation(page)).toEqual(resting);
   expect(downloads).toBe(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(logo).toHaveAttribute("data-ready", "");
+  await expect.poll(() => orientation(page)).not.toEqual(resting);
   expect(await size()).toEqual(original);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(logo.locator("svg")).toHaveCount(0);
-  await expect(logo).toHaveCSS("background-image", /botijo-reposo\.svg/);
+  await expect.poll(() => orientation(page)).toEqual(resting);
+  expect(downloads).toBe(0);
 });

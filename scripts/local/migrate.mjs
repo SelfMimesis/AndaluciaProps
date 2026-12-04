@@ -1,10 +1,12 @@
 import { readFile, readdir } from "node:fs/promises";
 import { seedCatalog, fillSampleFilters } from "./seed.mjs";
+import { join } from "node:path";
+import { photoPalette } from "../../src/lib/photo-palette.ts";
 export async function migrate(db, media) {
   await db.query("select pg_advisory_lock(11028579)");
   try {
     await db.query(
-      "create table if not exists public.local_migrations(name text primary key);revoke all on public.local_migrations from public,anon,authenticated",
+      "create table if not exists public.local_migrations(name text primary key);alter table public.local_migrations enable row level security;revoke all on public.local_migrations from public,anon,authenticated;alter table storage.buckets enable row level security",
     );
     const names = [
       ...(await readdir("supabase/migrations"))
@@ -37,6 +39,21 @@ export async function migrate(db, media) {
         await db.query("rollback");
         throw e;
       }
+    }
+    const missing = await db.query(`select distinct i.storage_path from public.product_images i
+      left join public.photo_palettes c using(storage_path) where c.storage_path is null`);
+    for (let start=0; start<missing.rows.length; start+=6) {
+      const batch = await Promise.all(missing.rows.slice(start,start+6).map(async ({storage_path}) => {
+        if (!/^(uploads|migration)\/[a-f0-9-]+\.webp$/.test(storage_path)) return;
+        const bytes = await readFile(join(media,storage_path)).catch(error => {
+          if (error.code !== "ENOENT") throw error;
+          return null;
+        });
+        if (!bytes) return;
+        const colors = await photoPalette(bytes);
+        return { storage_path, colors };
+      }));
+      for (const row of batch) if (row) await db.query("insert into public.photo_palettes values($1,$2) on conflict do nothing",[row.storage_path,row.colors]);
     }
     await db.query("notify pgrst,'reload schema'");
   } finally {

@@ -41,6 +41,9 @@ try {
     stack = start(["scripts/local/stack.mjs"], env, true);
     await ready(api + "/rest/v1/", stack);
   }
+  const health = await fetch(api + "/health", { signal: AbortSignal.timeout(2000) });
+  if (!health.ok || health.headers.get("x-andalucia-environment") !== "test")
+    throw Error("El servicio no se identifica como almacén de pruebas.");
   if ((await finished(start(["scripts/local/update.mjs"], env))) !== 0)
     throw Error("Error al actualizar las tablas de pruebas.");
   const vars = parseEnv(await readFile(".tools/rental-qa/app.env", "utf8"));

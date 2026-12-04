@@ -29,12 +29,12 @@ export async function GET(
       const file = join(root, key);
       const info = await stat(file);
       const version = Math.trunc(info.mtimeMs) + "-" + info.size;
-      const thumb = new URL(req.url).searchParams.get("size") === "card";
-      const etag = '"' + key + "-" + version + (thumb ? "-640-v1" : "") + '"';
+      const size = new URL(req.url).searchParams.get("size");
+      const etag = '"' + key + "-" + version + (size === "card" ? "-640-v1" : size === "cover" ? "-cover-v1" : "") + '"';
       const headers = { "Content-Type": "image/webp", "Cache-Control": "private, no-cache", ETag: etag, "X-Content-Type-Options": "nosniff" };
       if (req.headers.get("if-none-match") === etag)
         return new Response(null, {status: 304, headers});
-      const bytes = thumb ? await catalogThumbnail(root, key, version) : await readFile(file);
+      const bytes = size === "card" || size === "cover" ? await catalogThumbnail(root, key, version, size) : await readFile(file);
       return new Response(new Uint8Array(bytes), {headers});
     } catch {
       return new Response(null, { status: 404 });

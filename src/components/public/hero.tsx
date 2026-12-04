@@ -1,10 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ArrowDown, Pause, Play, CalendarDays, ShoppingBag, Send, MessagesSquare, Check } from "lucide-react";
+import { ArrowUpRight, ArrowDown, CalendarDays, ShoppingBag, Send, MessagesSquare, Check } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 const steps = [
   { icon: ShoppingBag, title: "Selecciona las piezas", text: "Explora el catálogo y añade las cantidades que necesitas." },
   { icon: CalendarDays, title: "Elige tus fechas", text: "Indica cuándo recogerás y devolverás las piezas." },
@@ -19,7 +19,6 @@ export function Hero({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const media = video.current;
     if (!media) return;
@@ -50,8 +49,6 @@ export function Hero({
         .from(".guide-track", { scaleY: 0, transformOrigin: "top", duration: 1.45 }, 0.4)
         .from(".guide-icon", { scale: 0.65, opacity: 0, stagger: 0.23, duration: 0.45 }, 0.38)
         .from(".guide-text", { x: 14, opacity: 0, stagger: 0.23, duration: 0.55 }, 0.48);
-      const cards = hero.closest("main")?.querySelectorAll("#categorias .categorycard");
-      if (cards?.length) tl.from(cards, { y: 16, opacity: 0, stagger: 0.07, duration: 0.65 }, 0.55);
 
       gsap.to(".hero-media", {
         yPercent: 22,
@@ -95,8 +92,6 @@ export function Hero({
           loop
           preload="none"
           aria-hidden="true"
-          onPlaying={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
         >
           <source src="/video/portada.mp4" type="video/mp4" />
         </video>
@@ -131,17 +126,6 @@ export function Hero({
           </ol>
         </div>
       </section>
-      <button
-        className="hero-down hero-playback"
-        type="button"
-        aria-label={playing ? "Pausar vídeo de portada" : "Reproducir vídeo de portada"}
-        onClick={() => {
-          if (playing) video.current?.pause();
-          else void video.current?.play().catch(() => {});
-        }}
-      >
-        {playing ? <Pause size={16} /> : <Play size={16} />}
-      </button>
       <a
         className="hero-down"
         href="#categorias"

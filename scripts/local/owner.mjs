@@ -3,13 +3,21 @@ import { readFile } from "node:fs/promises";
 import { createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { root, envPath, ports, base as local } from "./config.mjs";
+import { root, envPath, ports, base as local, protectWorkspace } from "./config.mjs";
 import path from "node:path";
 async function run() {
+  await protectWorkspace();
   const config = await readFile(envPath, "utf8");
   if (!config.split(/\r?\n/).includes("NEXT_PUBLIC_SUPABASE_URL=" + local))
     throw Error(
       "Esta herramienta solo gestiona el almacén local de este equipo.",
+    );
+  const health = await fetch(local + "/auth/v1/health", {
+    signal: AbortSignal.timeout(3000),
+  }).catch(() => undefined);
+  if (!health?.ok)
+    throw Error(
+      "El servicio de acceso local no responde. Consulta el estado en la ventana de iniciar.cmd antes de configurar la cuenta.",
     );
   const secrets = JSON.parse(
     await readFile(path.join(root, "instance.json"), "utf8"),

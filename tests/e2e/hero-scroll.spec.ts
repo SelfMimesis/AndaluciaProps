@@ -5,6 +5,11 @@ test("el paralaje y el desenfoque siguen el scroll y respetan el movimiento redu
   await page.goto("/");
   const title = page.locator(".hero h1");
   const media = page.locator(".hero-media");
+  const video = media.locator("video");
+  await expect(page.locator(".hero").getByRole("button", { name: /(?:Pausar|Reproducir) vídeo/i })).toHaveCount(0);
+  await expect(video).toBeVisible();
+  await expect(video).toHaveJSProperty("muted", true);
+  await expect(page.getByRole("link", { name: "Explorar categorías", exact: true })).toHaveAttribute("href", "#categorias");
   await expect(title).toHaveCSS("filter", "blur(0px)");
   await page.evaluate(() => document.fonts.ready);
   const range = await title.evaluate(el => {
@@ -29,6 +34,9 @@ test("el paralaje y el desenfoque siguen el scroll y respetan el movimiento redu
   await scroll(0);
   await expect(title).toHaveCSS("filter", "blur(0px)");
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(video).toBeHidden();
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(media.locator(".heroimage")).toBeVisible();
   await scroll(range.end);
   await expect(title).toHaveCSS("filter", "none");
   await expect(media).toHaveCSS("transform", "none");

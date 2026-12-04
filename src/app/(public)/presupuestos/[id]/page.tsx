@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { clientSession, day, money, labels } from "@/features/rental/desk";
 import { PrintOffer } from "@/components/rental/form";
+import { QuotePayment } from "@/components/rental/quote-payment";
 export const metadata = { title: "Presupuesto de alquiler" };
 export default async function QuotePrint({
   params,
@@ -62,7 +63,7 @@ export default async function QuotePrint({
           }) => (
             <div key={l.id}>
               <dt>
-                {l.quantity} × {l.name} · {money(l.unit_price)}/ud.
+                <span className="piece-name" title={l.name}>{l.quantity} × {l.name}</span> {money(l.unit_price)}/ud.
                 <small className="period-note">
                   {day(l.pickup ?? s.pickup)} — {day(l.due ?? s.due)}
                 </small>
@@ -94,6 +95,7 @@ export default async function QuotePrint({
           <dd>{money(s.total)}</dd>
         </div>
       </dl>
+      <QuotePayment />
       <div className="desk-tools">
         <PrintOffer />
         <Link href="/cuenta" className="textlink">

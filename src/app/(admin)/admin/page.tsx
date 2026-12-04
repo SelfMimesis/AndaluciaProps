@@ -4,7 +4,7 @@ import { requireStaff } from "@/lib/supabase";
 import { day, labels, today } from "@/features/rental/desk";
 export default async function Dashboard() {
   const db = await requireStaff();
-  const [pending, bookings, objects, recent] = await Promise.all([
+  const [pending, bookings, objects, recent, alerts] = await Promise.all([
     db
       .from("rental_requests")
       .select("id", { count: "exact", head: true })
@@ -23,8 +23,9 @@ export default async function Dashboard() {
       .select("id,production,pickup,due,status")
       .order("created_at", { ascending: false })
       .limit(6),
+    db.rpc("security_alert_counts"),
   ]);
-  if ([pending, bookings, objects, recent].some((r) => r.error))
+  if ([pending, bookings, objects, recent, alerts].some((r) => r.error))
     throw Error("No se pudo cargar el almacén.");
   const cards = [
     {
@@ -36,7 +37,7 @@ export default async function Dashboard() {
     {
       name: "Alquileres activos o previstos",
       n: bookings.count,
-      url: "/admin/alquileres",
+      url: "/admin/calendario#reservas",
       icon: CalendarDays,
     },
     {
@@ -64,6 +65,8 @@ export default async function Dashboard() {
           </Link>
         ))}
       </div>
+      {alerts.data?.mail > 0 && <p className="notice" role="status">Correo pendiente de revisión: {alerts.data.mail} avisos de solicitudes. Comprueba el trabajador de correo.</p>}
+      {alerts.data?.privileges > 0 && <p className="notice" role="status">Cambios de permisos de equipo en las últimas 24 horas: {alerts.data.privileges}. Revisa la auditoría si no los reconoces.</p>}
       <section className="desk-section">
         <div className="desk-title">
           <h2>Últimas solicitudes</h2>
