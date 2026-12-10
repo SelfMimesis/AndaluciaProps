@@ -29,5 +29,5 @@ test("dibuja el subrayado del menú y la pieza y respeta el movimiento reducido"
   await menu.hover();
   await expect(label).toHaveCSS("background-size", "100% 1px");
   await page.locator("html").evaluate(el => el.setAttribute("dir", "rtl"));
-  await expect(label).toHaveCSS("background-position-x", "0%");
+  await expect(label).toHaveCSS("background-position-x", /^0(?:%|px)$/);
 });
