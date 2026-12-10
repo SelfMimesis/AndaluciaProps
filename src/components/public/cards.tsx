@@ -32,7 +32,7 @@ export function ProductCard({
         new URLSearchParams({ recogida: dates.pickup, devolucion: dates.due })
       : "");
   return (
-    <article className="product">
+    <article className="product" data-product-card>
       <div className="productphoto">
         <PieceLink aria-label={p.name} href={href}>
           {p.images[0] ? (

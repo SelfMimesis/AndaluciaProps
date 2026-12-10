@@ -16,7 +16,7 @@ export function Footer({ company, recordable }: Props) {
       aria-label="Andalucía Props"
     >
       <div className={styles.directory}>
-        <nav className={styles.column} aria-labelledby="footer-menu">
+        <nav className={styles.column} aria-labelledby="footer-menu" data-menu-ink>
           <h2 id="footer-menu" className={styles.label}>
             Menú
           </h2>

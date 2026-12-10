@@ -104,7 +104,7 @@ export function MobileNavigation({
             <span>Mi cuenta</span>
             <ArrowUpRight size={20} aria-hidden="true" />
           </Link>
-          <div className={s.links}>
+          <div className={s.links} data-menu-ink>
             {navigationLinks.map(([name, href]) => (
               <Link
                 key={href}
@@ -112,7 +112,7 @@ export function MobileNavigation({
                 onClick={onClose}
                 aria-current={pathname === href ? "page" : undefined}
               >
-                {name}
+                <span data-ink-label>{name}</span>
               </Link>
             ))}
           </div>

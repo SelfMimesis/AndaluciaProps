@@ -73,11 +73,6 @@
   letter-spacing: -0.035em;
   text-transform: uppercase;
 }
-.links a[aria-current],
-.links a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .bottom {
   margin-top: auto;
   padding-top: 28px;

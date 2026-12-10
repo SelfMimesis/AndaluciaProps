@@ -28,7 +28,7 @@ export function HomeGalleryCard({
       className={product ? s.piece : s.scene}
       style={sceneRatio ? { width: `calc(var(--scene-height) * ${sceneRatio})` } : undefined}
     >
-      <article className={s.card}>
+      <article className={s.card} data-product-card={product ? true : undefined}>
         <PieceLink
           href={href}
           className={s.link}

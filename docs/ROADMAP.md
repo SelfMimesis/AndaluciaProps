@@ -1,5 +1,7 @@
 # Estado por fases
 
+En el menú, la página activa conserva el mismo filete oliva que se dibuja al pasar el puntero. Se comprobó el caso de «Proyectos» en escritorio y móvil.
+
 Estado del almacén local a 1 de diciembre de 2026.
 
 El lanzador de Windows abre la web local en el navegador. Si Windows bloquea el ejecutable de Auth en un almacén ya inicializado, PostgreSQL y el catálogo público pueden arrancar. El servicio de cuentas devuelve HTTP 503 hasta disponer de una instalación de Auth admitida. El panel mantiene su comprobación de sesión.

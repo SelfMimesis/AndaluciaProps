@@ -1,6 +1,7 @@
 import { Header } from "@/components/public/header";
 import { Footer } from "@/components/public/footer";
 import { measurementConfig } from "@/features/measurement/config";
+import { HoverUnderlines } from "./hover-underlines";
 import { SmoothScroll } from "@/components/public/smooth-scroll";
 import { CartProvider } from "@/features/cart/store";
 import { filters } from "@/features/catalog/repository";
@@ -20,6 +21,7 @@ export default async function Layout({
   return (
     <CartProvider>
       <SmoothScroll />
+      <HoverUnderlines />
       <div id="inicio-pagina" aria-hidden="true" />
       <Header
         instagram={company.instagram}

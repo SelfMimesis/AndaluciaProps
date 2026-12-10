@@ -194,7 +194,7 @@
   .rail:active {
     cursor: grabbing;
   }
-  .link:hover h3,
+  .scene .link:hover h3,
   .heading a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;

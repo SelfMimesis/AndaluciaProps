@@ -141,33 +141,33 @@ export function Header({
     >
       <div className="mainnav">
         {brand}
-        <nav className="primary-nav" aria-label="Principal">
+        <nav className="primary-nav" aria-label="Principal" data-menu-ink>
           <button
             aria-expanded={open === "catalog"}
             onClick={() => set(open === "catalog" ? null : "catalog")}
           >
-            Catálogo <ChevronDown size={14} />
+            <span data-ink-label>Catálogo</span> <ChevronDown size={14} />
           </button>
           <Link
             href="/nosotros"
             aria-current={pathname === "/nosotros" ? "page" : undefined}
             onClick={() => set(null)}
           >
-            Nosotros
+            <span data-ink-label>Nosotros</span>
           </Link>
           <Link
             href="/portfolio"
             aria-current={pathname === "/portfolio" ? "page" : undefined}
             onClick={() => set(null)}
           >
-            Proyectos
+            <span data-ink-label>Proyectos</span>
           </Link>
           <Link
             href="/contacto"
             aria-current={pathname === "/contacto" ? "page" : undefined}
             onClick={() => set(null)}
           >
-            Contacto
+            <span data-ink-label>Contacto</span>
           </Link>
         </nav>
         <div className="navtools">
@@ -231,7 +231,7 @@ export function Header({
               <button className="darkbutton">Buscar</button>
             </form>
           ) : (
-            <div className="menulinks">
+            <div className="menulinks" data-menu-ink>
               <Link href="/catalogo" onClick={() => set(null)}>
                 Todo el catálogo ↗
               </Link>

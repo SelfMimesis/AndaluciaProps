@@ -78,7 +78,7 @@
   height: 0.85em;
   width: 0.85em;
 }
-.footer a:hover {
+.footer a:not([data-menu-ink] a):hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
