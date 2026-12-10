@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { temporaryDatabase } from "./harness";
-import { blank, wall, shift } from "../../src/features/calendar/model";
+import {
+  blank,
+  wall,
+  shift,
+  projectColors,
+  visibleKind,
+  type CalendarProject,
+} from "../../src/features/calendar/model";
 import {
   deliverReminders,
   reminderMessage,
@@ -31,6 +38,80 @@ afterAll(async () => {
 });
 const write = (d: ReturnType<typeof blank>) =>
   db.query("select save_team_event($1)", [JSON.stringify(d)]);
+it("mantiene el color del proyecto entre citas y limita la lista al equipo", async () => {
+  await who(staff);
+  const first = {
+    ...blank("2027-01-21T09:00"),
+    title: "Ensayo de recogida",
+    kind: "recogida" as const,
+    new_project: "Prueba de calendario",
+  };
+  await write({ ...first, repeat: "daily", count: 2 });
+  await write({
+    ...first,
+    id: randomUUID(),
+    kind: "entrega",
+    new_project: "  PRUEBA  de calendario ",
+  });
+  await write({ ...first, id: randomUUID(), new_project: "Segundo ensayo" });
+  const projects = (
+    await db.query<CalendarProject>(
+      "select * from team_calendar_projects order by color_slot",
+    )
+  ).rows;
+  expect(projects).toHaveLength(2);
+  expect(
+    (
+      await db.query("select id from team_events where project_id=$1", [
+        projects[0].id,
+      ])
+    ).rows,
+  ).toHaveLength(3);
+  expect(projectColors(projects[0]).edge).not.toBe(
+    projectColors(projects[1]).edge,
+  );
+  expect(projectColors(projects[0])).toEqual(
+    projectColors({ ...projects[0], name: "Otro título" }),
+  );
+  const legacy = {
+    ...first,
+    id: randomUUID(),
+    kind: "reunion",
+    project_id: projects[0].id,
+    new_project: "",
+  };
+  await db.query("select save_team_event($1)", [JSON.stringify(legacy)]);
+  expect(visibleKind("reunion")).toBe("evento");
+  await db.query("select save_team_event($1)", [
+    JSON.stringify({
+      ...legacy,
+      kind: "evento",
+      version: 1,
+      project_id: undefined,
+    }),
+  ]);
+  expect(
+    (
+      await db.query("select kind,project_id from team_events where id=$1", [
+        legacy.id,
+      ])
+    ).rows[0],
+  ).toEqual({ kind: "reunion", project_id: projects[0].id });
+  await expect(
+    write({ ...first, version: 99, new_project: "Proyecto fallido" }),
+  ).rejects.toThrow("ha cambiado");
+  expect(
+    (await db.query("select id from team_calendar_projects")).rows,
+  ).toHaveLength(2);
+  await who(visitor);
+  expect(
+    (await db.query("select id from team_calendar_projects")).rows,
+  ).toHaveLength(0);
+  await db.exec("reset role; set role anon");
+  await expect(
+    db.query("select id from team_calendar_projects"),
+  ).rejects.toThrow();
+});
 it("guarda la serie una sola vez, mantiene la hora de Madrid al cambiar el reloj y protege los cambios simultáneos", async () => {
   await who(staff);
   const event = {

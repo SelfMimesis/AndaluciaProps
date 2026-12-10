@@ -57,7 +57,7 @@ export function PlusButton({
           >
             <div className={styles.dialogInner}>
               <div className={styles.dialogTitle}>
-                <p id={title}>{product.name}</p>
+                <p className="piece-name" title={product.name} id={title}>{product.name}</p>
                 <button
                   type="button"
                   aria-label="Cerrar calendario"

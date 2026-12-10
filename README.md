@@ -70,7 +70,7 @@ En **Panel → Datos de la empresa** puedes cambiar correo, teléfono, direcció
 
 ## 3. Cómo se elige el catálogo
 
-**Vista previa sin servicios.** Sin configuración de Supabase, el servidor lee `data/sample.json` y sirve los archivos de `public/sample`. Puedes navegar, buscar por nombre o referencia, filtrar por categoría, ampliar fotografías y conservar la selección. El acceso privado explica la dependencia que falta.
+**Vista previa sin servicios.** El servidor lee `data/sample.json` y muestra las fotos de las fichas desde `data/sample-media`. Las imágenes editoriales de la muestra están en `public/sample`. Puedes buscar por nombre o referencia, filtrar por categoría, ampliar fotografías y conservar la selección.
 
 **Modo conectado.** Cuando fijas la URL y la clave pública de Supabase, las fichas, categorías, facetas y solicitudes proceden de PostgreSQL. Una base recién creada muestra un catálogo vacío hasta importar o crear y publicar piezas. Una caída del servicio genera un estado de error. Los ID de la muestra corresponden a WooCommerce y las fichas conectadas utilizan UUID. Si el catálogo conectado contiene la pieza importada, al enviar se resuelve su referencia antigua y se conserva la selección anterior. Si falta una pieza, revisa la selección.
 
@@ -101,14 +101,15 @@ on conflict (id) do update set role = excluded.role;
 
 5. Abre [el acceso del equipo](http://127.0.0.1:3000/acceso?panel=1), introduce el correo y la contraseña de esa cuenta y entra en **Productos**. El trabajo diario se hace desde el panel.
 
-La clave `SUPABASE_SERVICE_ROLE_KEY` se utiliza en procesos privados de importación y entrega de correo. Las acciones del editor utilizan la sesión del miembro del equipo y sus permisos. Mantén todos los secretos fuera de Git.
+El panel también pide el segundo factor de la cuenta del equipo. Las acciones del editor utilizan la sesión verificada. El importador, el trabajador de correo y la carga de fotografías usan credenciales separadas. [Acceso y operaciones en Windows](docs/ALMACEN_LOCAL.md)
 
 ### Variables del entorno
 
 | Variable | Uso |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Conectar la aplicación al proyecto elegido |
-| `SUPABASE_SERVICE_ROLE_KEY` | Importar y procesar la cola de avisos desde el servidor |
+| `SUPABASE_SERVICE_ROLE_KEY` | Proceso privado de importación |
+| `MAIL_WORKER_TOKEN`, `CATALOG_UPLOAD_TOKEN` | Credenciales privadas de los roles limitados de correo y carga en Supabase Storage, respectivamente |
 | `NEXT_PUBLIC_SITE_URL` | Origen de URL canónicas, sitemap y metadatos. Por defecto, localhost |
 | `ENABLE_INDEXING` | Mantén `false` en desarrollo y staging. Requiere aprobación del sitio definitivo para cambiarlo |
 | `WC_CONSUMER_KEY`, `WC_CONSUMER_SECRET` | Opcionales. Solo lectura autorizada de la API original |
@@ -144,7 +145,7 @@ En la lista de productos puedes seleccionar filas de una página y cambiar su es
 | Presupuestar | Tras aceptar la solicitud, introduce el precio por unidad para **todo el periodo**, el transporte, el impuesto y la validez. Los precios desconocidos se completan en ese momento |
 | Responder al presupuesto | El cliente entra en **Mi cuenta**, revisa los importes y acepta o rechaza. Ambas partes pueden imprimir la versión emitida o guardarla en PDF desde el navegador |
 | Confirmar reserva | El almacén pulsa **Confirmar reserva y comprobar stock**. PostgreSQL bloquea las filas de inventario y comprueba todas las unidades. Si alguna falla se conserva la solicitud y se informa del conflicto |
-| Entregar y devolver | En el expediente, pulsa **Registrar entrega** y después **Registrar devolución**. La **Agenda de alquileres** permite consultar días, intervalos y piezas. También se abre desde la ficha del prop |
+| Entregar y devolver | En el expediente, pulsa **Registrar entrega** y después **Registrar devolución**. El **Calendario del equipo** permite consultar días, intervalos y piezas. También se abre desde la ficha del prop |
 
 **Chat privado.** Cada solicitud y cada cita tienen su propia conversación. Los mensajes aparecen en la cuenta del cliente y en el panel, se actualizan con la página abierta y se conservan al salir. La lista de solicitudes muestra el último mensaje.
 
@@ -156,9 +157,9 @@ Los presupuestos anteriores conservan el descuento con el que se emitieron. Los 
 
 La selección anónima se guarda en el navegador. Para enviarla, el cliente verifica su correo mediante Supabase Auth. Las plantillas locales muestran el código que debe introducir. En el entorno de Windows, abre la [bandeja local](http://127.0.0.1:55485). Con Docker usa la dirección de pruebas que muestre `supabase status`. En un proyecto alojado, configura las plantillas de confirmación y acceso para incluir el código `{{ .Token }}`.
 
-La solicitud y sus artículos se guardan juntos. Si falla la conexión durante el envío, repetir la misma solicitud conserva su identificador. En **Mi cuenta** y **Panel → Solicitudes**, cada proyecto reúne sus expedientes. **Agenda de alquileres** agrupa las reservas por proyecto y muestra los periodos de las piezas que coinciden con el filtro. Dos clientes pueden usar el mismo nombre de proyecto en cuentas independientes. El sistema deja dos avisos en cola, uno para el cliente y otro para el almacén.
+La solicitud y sus artículos se guardan juntos. Si falla la conexión durante el envío, repetir la misma solicitud conserva su identificador. En **Mi cuenta** y **Panel → Solicitudes**, cada proyecto reúne sus expedientes. En el **Calendario del equipo**, **Reservas del periodo** agrupa las reservas por proyecto y muestra las piezas que coinciden con el filtro. Dos clientes pueden usar el mismo nombre de proyecto en cuentas independientes. El sistema deja dos avisos en cola, uno para el cliente y otro para el almacén.
 
-Con un remitente verificado en Resend y las tres variables configuradas, `pnpm mail:deliver` procesa hasta 25 avisos pendientes. **Este comando envía correos reales.** Durante las pruebas usa destinatarios y credenciales del entorno de pruebas. La automatización periódica del trabajador forma parte de la configuración del entorno definitivo. Un envío de correo fallido conserva la solicitud recibida.
+El almacén local entrega los avisos a Mailpit. En un entorno con Resend, el trabajador usa `MAIL_WORKER_TOKEN`, la conexión pública de Supabase y un remitente verificado. `pnpm mail:deliver` procesa hasta 25 avisos por ejecución y envía correo real. Si falla la entrega, la solicitud queda guardada.
 
 El modelo incluye presupuestos y reservas y la función transaccional de confirmación. Recogida y devolución cuentan como días ocupados. La base compara el stock con el **máximo de unidades ocupadas a la vez** e incluye los bloqueos y márgenes logísticos. Puedes comprobar dos intentos de reserva simultáneos en una instancia local de pruebas con `pnpm test:concurrency`. Requiere `TEST_STAFF_ACCESS_TOKEN` de una sesión de empleado y deja una pieza de prueba en borrador para auditar el resultado. El [flujo de alquiler](docs/RENTAL_WORKFLOW.md) detalla los estados y las reglas de ocupación.
 
@@ -176,7 +177,7 @@ La [guía de migración](docs/MIGRATION.md) explica las fuentes, las opciones de
 
 Los comandos operan sobre el directorio de migración activo. `catalog:sample` y `catalog:discover` generan listas distintas. Para experimentar con otra fuente, apunta `MIGRATION_DIR` a una carpeta nueva y conserva la evidencia previa. La importación necesita un Supabase de destino. Las operaciones completas usan una confirmación expresa del operador. En esta entrega la extracción fue acotada.
 
-**Dónde mirar el resultado.** `data/migration/sample-report.json` y `sample-image-manifest.json` son la evidencia de la muestra. El informe de trabajo `data/migration/migration-report.json` cuenta descargas, duplicados, faltantes, bytes e importaciones. Los originales están en `data/images` fuera de Git. Las copias web de la pequeña muestra están en `public/sample`.
+**Dónde mirar el resultado.** `data/migration/sample-report.json` y `sample-image-manifest.json` son la evidencia de la muestra. El informe de trabajo `data/migration/migration-report.json` cuenta descargas, duplicados, faltantes, bytes e importaciones. Los originales están en `data/images` fuera de Git y las fotos de muestra de los productos en `data/sample-media`.
 
 ## 8. Organización del proyecto
 

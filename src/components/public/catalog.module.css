@@ -77,19 +77,31 @@
   margin-top: 24px;
 }
 .rail {
+  --filter-top: calc(var(--nav-height) + 12px);
+  --filter-chevron-size: 14px;
+  --scroll-thumb: var(--green);
+  --scroll-track: color-mix(in srgb, var(--olive) 24%, var(--paper));
+  position: sticky;
+  top: var(--filter-top);
+  align-self: start;
+  z-index: 2;
   min-width: 0;
+  background: white;
 }
 .filterBody {
   display: grid;
   gap: 0;
+  max-height: calc(100dvh - var(--filter-top) - 12px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
 }
 .mobileToggle,
 .showResults {
   display: none;
 }
 .group {
-  border-bottom: 1px solid var(--line);
-  padding-block: 14px;
+  padding-block: 7px;
 }
 .group:first-child {
   padding-top: 0;
@@ -101,25 +113,87 @@
   gap: 8px;
   list-style: none;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 740;
+  font-size: 12px;
+  font-weight: 550;
 }
 .group summary::-webkit-details-marker {
   display: none;
 }
+.emptyGenre {
+  margin-block-start: 8px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.group summary svg {
+  inline-size: var(--filter-chevron-size);
+  flex: none;
+}
 .group[open] > summary svg {
   transform: rotate(180deg);
 }
-.categories,
+.categoryClip,
 .choices,
 .palette {
   margin-top: 10px;
 }
+.categoryClip {
+  container-type: inline-size;
+  overflow: clip;
+}
 .categories {
-  display: grid;
-  gap: 0;
   max-block-size: 15rem;
   overflow-y: auto;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  scrollbar-width: thin;
+}
+.categoryItems { display: grid; }
+/* Keep any native scrollbar outside the clip, including a skin applied after load. */
+.categories[data-scroll-control] {
+  inline-size: calc(100% + 32px);
+  scrollbar-width: none;
+}
+.categories[data-scroll-control]::-webkit-scrollbar { display: none; }
+.categories[data-scroll-control] .categoryItems {
+  inline-size: 100cqi;
+  padding-inline-end: 24px;
+}
+.categoryPin {
+  position: sticky;
+  inset-block-start: 0;
+  inline-size: 100cqi;
+  block-size: 0;
+  z-index: 1;
+}
+.categoryTrack {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  inline-size: 24px;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+.categoryTrack::before,
+.categoryThumb {
+  position: absolute;
+  inset-inline-end: calc((var(--filter-chevron-size) - 4px) / 2);
+  inset-block-start: 0;
+  inline-size: 4px;
+  border-radius: 4px;
+}
+.categoryTrack::before {
+  content: "";
+  block-size: 100%;
+  background-color: var(--scroll-track);
+}
+.categoryThumb { background-color: var(--scroll-thumb); }
+.categoryTrack:focus-visible {
+  outline: 1px solid var(--scroll-thumb);
+  outline-offset: -1px;
+}
+@media (forced-colors: active) {
+  .rail { --scroll-thumb: ButtonText; --scroll-track: Canvas; }
+  .categoryTrack { forced-color-adjust: none; }
 }
 .categories a {
   display: block;
@@ -127,21 +201,12 @@
   padding: 2px 0;
   line-height: 1.35;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: 12px;
 }
 .categories a[aria-current],
 .categories a[data-branch="true"] {
   color: var(--fg);
-  font-weight: 750;
-}
-.categories a[aria-current]::before {
-  content: "";
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin: 0 7px 2px 0;
-  border-radius: 50%;
-  background: currentColor;
+  font-weight: 550;
 }
 .categories .sub {
   padding-inline-start: 14px;
@@ -327,6 +392,9 @@
     margin-top: 0;
   }
   .rail {
+    --filter-top: var(--nav-height);
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
     border-bottom: 1px solid var(--line);
     margin-bottom: 15px;
   }
@@ -340,13 +408,21 @@
     font-weight: 650;
   }
   .mobileToggle svg:last-child {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
+  .mobileToggle[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
   .filterBody[data-open="false"] {
     display: none;
   }
   .filterBody {
-    padding: 3px 0 14px;
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    max-height: min(65dvh, calc(100dvh - var(--filter-top) - 50px));
+    padding: 3px var(--gutter) 14px;
+    border-bottom: 1px solid var(--line);
+    background: white;
+    overscroll-behavior: contain;
   }
   .showResults {
     display: block;
@@ -367,3 +443,42 @@
 @media (max-width: 600px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.colorPicker {
+  display: grid;
+  gap: 7px;
+  max-width: 248px;
+  margin-top: 14px;
+}
+.wheel {
+  width: 100%; padding: 0; border: 0; cursor: crosshair;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle closest-side in srgb, #fffdfa 0%, transparent 100%),
+    conic-gradient(from 270deg in srgb, #f25450, #ffae46 40deg, #f5ed4b 80deg, #76ef5c 120deg,
+      #44e8ae 160deg, #53dcec 200deg, #516de8 240deg, #995ce8 280deg, #f06cae 320deg, #f25450);
+  box-shadow: inset 0 0 0 1px #20362a26;
+  margin-bottom: 5px;
+}
+.samples { display: flex; flex-wrap: wrap; gap: 5px; }
+.samples:empty { display: none; }
+.samples a {
+  width: 25px; height: 25px; border-radius: 50%; border: 1px solid #20362a30;
+}
+.samples a:is(:hover, :focus-visible, [data-selected="true"]) {
+  outline: 1px solid var(--green); outline-offset: 1px;
+}
+.colorPicker select {
+  font: inherit; font-size: 12px; color: var(--green); cursor: pointer;
+  width: 100%; min-height: 32px; border: 0; border-bottom: 1px solid var(--line); background: transparent;
+}
+.selectedColor { display:flex; align-items:center; gap:5px; padding:5px; border-left:2px solid var(--green); background:#f2f3ef; font-size:11px; }
+.selectedColor i { flex:none; width:15px; height:15px; border-radius:50%; box-shadow:inset 0 0 0 1px #0002; }
+.selectedColor span { white-space:nowrap; }
+.selectedColor small { display:block; font-size:10px; color:var(--soft); }
+.selectedColor a { margin-left:auto; display:grid; place-items:center; min-width:24px; min-height:28px; }
+span.sort { font-size:12px; color:var(--soft); }
+
+.loadMore { display:grid; place-items:center; min-height:48px; margin-top:16px; font-size:12px; color:var(--soft); }
+.loadMore button { padding:8px; text-decoration:underline; text-underline-offset:3px; }

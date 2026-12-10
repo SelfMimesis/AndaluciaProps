@@ -11,6 +11,7 @@ export const metadata = {
   alternates: { canonical: "/contacto" },
   openGraph: {
     title: "Contacto · Almacén de Utrera",
+    url: "/contacto",
     images: [archive.interior.src],
   },
 };

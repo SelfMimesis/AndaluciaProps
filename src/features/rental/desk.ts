@@ -1,33 +1,12 @@
 import { redirect, notFound } from "next/navigation";
 import { configured, database, requireStaff } from "@/lib/supabase";
 import { z } from "zod";
-export const labels: Record<string, string> = {
-  received: "Pendiente",
-  in_review: "En preparación",
-  closed: "Reserva confirmada",
-  rejected: "Rechazada",
-  cancelled: "Cancelada",
-  sent: "Pendiente de respuesta",
-  accepted: "Aceptado",
-  expired: "Caducado",
-  confirmed: "Confirmada",
-  delivered: "Entregada",
-  in_progress: "En alquiler",
-  returned: "Devuelta",
-  completed: "Finalizada",
-  draft: "Borrador",
-};
+import { labels } from "./presentation";
+export { day, labels } from "./presentation";
 export const money = (v: number) =>
   new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(
     v,
   );
-export const day = (v: string) =>
-  new Intl.DateTimeFormat("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(v.slice(0, 10) + "T12:00:00Z"));
 export const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(
     new Date(),
@@ -65,6 +44,7 @@ const snapshot = z.object({
 const offer = z.object({
   id: z.string(),
   status: z.string(),
+  issued_at: z.string().nullable(),
   valid_until: z.string().nullable(),
   snapshot: snapshot.nullable(),
   quote_items: z.array(

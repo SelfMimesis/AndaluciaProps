@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { measurementConfig } from "@/features/measurement/config";
+import { ProductMeasurement } from "@/features/measurement/product";
 import Link from "next/link";
 import { CatalogReturn } from "@/components/public/catalog-navigation";
 import { getProduct, search, neighbors } from "@/features/catalog/repository";
@@ -17,6 +19,8 @@ export async function generateMetadata({ params }: Props) {
         alternates: { canonical: "/catalogo/" + slug },
         openGraph: {
           title: p.name,
+          url: "/catalogo/" + p.slug,
+          description: p.description?.slice(0, 155) || p.name,
           images: p.images.slice(0, 1).map((i) => i.src),
         },
       }
@@ -37,6 +41,7 @@ export default async function Detail({
   const others = products.filter((r) => r.id !== p.id).slice(0, 4);
   return (
     <section className="section inner">
+      {measurementConfig(process.env) && <ProductMeasurement id={p.id} />}
       <div className="actions">
         <CatalogReturn />
         {adjacent.before && (
@@ -54,7 +59,7 @@ export default async function Detail({
         <Gallery images={p.images} name={p.name} />
         <div>
           <p className="eyebrow">{p.categories.join(" · ")}</p>
-          <h1>{p.name}</h1>
+          <h1 className="piece-name" title={p.name}>{p.name}</h1>
           {p.sku && <p className="tiny">REF. {p.sku}</p>}
           {p.description && <p className="description">{p.description}</p>}
           <dl className="specs">

@@ -27,6 +27,7 @@ async function main() {
       numeric: "number",
       jsonb: "Json",
       _text: "string[]",
+      _int4: "number[]",
       ...Object.fromEntries(
         enums.map((e) => [
           e.name,

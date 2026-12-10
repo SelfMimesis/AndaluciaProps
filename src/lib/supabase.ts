@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
-import { serviceUrl, serviceKey, localAuthUnavailable } from "./connection";
+import { serviceUrl, serviceKey, localAuthUnavailable, sessionCookies } from "./connection";
 export const configured = Boolean(serviceUrl && serviceKey);
 // Public pages always read through the anonymous role, also when a visitor has a session.
 export function publicDatabase() {
@@ -19,6 +19,7 @@ export async function database() {
   const jar = await cookies();
   const unavailable = jar.getAll().some(c => c.name.startsWith("sb-")) && await localAuthUnavailable();
   return createServerClient(serviceUrl!, serviceKey!, {
+    cookieOptions: sessionCookies,
     cookies: {
       getAll: () => unavailable ? [] : jar.getAll(),
       setAll(values) {
@@ -41,6 +42,17 @@ export async function requireStaff() {
   } = await db.auth.getUser();
   if (!user) redirect("/acceso?panel=1");
   const { data, error } = await db.rpc("is_staff");
-  if (error || data !== true) redirect("/acceso?denegado=1");
+  if (error) redirect("/acceso?denegado=1");
+  if (data !== true) {
+    const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (profile?.role === "admin" || profile?.role === "employee") redirect("/acceso/segundo-factor");
+    redirect("/acceso?denegado=1");
+  }
+  return db;
+}
+export async function requireOwner() {
+  const db = await requireStaff();
+  const { data, error } = await db.rpc("is_owner");
+  if (error || data !== true) redirect("/admin?permiso=propietario");
   return db;
 }

@@ -5,6 +5,39 @@ const sections = [
   { url: "/contacto", title: /Hablemos de tu producción/, photos: 1 },
   { url: "/portfolio", title: /Nuestros proyectos/, photos: 6 },
 ];
+
+test("las ocho escenas de portada enlazan con su familia, también en árabe", async ({ page }) => {
+  const cards = [
+    ["Arte sacro", "Arte Sacro"], ["Cuadros", "Cuadros y Espejos"], ["Exterior", "Exterior"],
+    ["Decoración", "Decoración"], ["Hospitales", "Ambientación / Hospitales"],
+    ["Mobiliario de oficina", "Mobiliario Oficina"], ["Sillones", "Sillones"], ["Banderas", "Decoración / Banderas"],
+  ];
+  await page.goto("/");
+  const gallery = page.locator("#categorias");
+  await expect(gallery.locator("h3")).toHaveText(cards.map(([label]) => label));
+  for (const [label, category] of cards) {
+    const link = gallery.getByRole("link", { name: label, exact: true });
+    const url = new URL(await link.getAttribute("href") ?? "", page.url());
+    expect([url.pathname, url.searchParams.get("categoria")]).toEqual(["/catalogo", category]);
+    const photo = link.locator("img");
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(() => photo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
+    const framing = await photo.evaluate((img: HTMLImageElement) => {
+      const { width, height } = img.getBoundingClientRect();
+      return { ratio: width / height, imageRatio: img.naturalWidth / img.naturalHeight, height };
+    });
+    expect(Math.abs(framing.ratio - framing.imageRatio)).toBeLessThan(0.02);
+    expect(framing.height).toBeLessThanOrEqual(336);
+    await expect(photo).toHaveCSS("object-fit", "contain");
+  }
+  await page.locator('.site-header button[aria-haspopup="menu"]').click();
+  await page.getByRole("menuitemradio", {name: "العربية"}).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  const flags = gallery.getByRole("link", {name: "الأعلام", exact: true});
+  await expect(flags.locator("img")).toHaveAttribute("alt", "شخصان يمران أمام علم الولايات المتحدة");
+  await flags.click();
+  await expect(page).toHaveURL(url => url.searchParams.get("categoria") === "Decoración / Banderas");
+});
 test("las tres páginas editoriales conservan texto e imágenes legibles", async ({
   page,
 }, info) => {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDays, Package, MessageSquare } from "lucide-react";
 import { DeskForm, ConversationRefresh } from "./form";
+import { QuotePayment } from "./quote-payment";
 import { getTicket, labels, day, money, today } from "@/features/rental/desk";
 export async function Ticket({
   id,
@@ -90,7 +91,7 @@ export async function Ticket({
               {r.request_items.map((i) => (
                 <div className="desk-row" key={i.line_id}>
                   <div>
-                    <strong>{i.item_name}</strong>
+                    <strong className="piece-name" title={i.item_name}>{i.item_name}</strong>
                     <small>{i.item_sku}</small>
                     <small>
                       {day(i.pickup)} — {day(i.due)}
@@ -140,7 +141,7 @@ export async function Ticket({
               <DeskForm action="quote" ticket={id}>
                 {r.request_items.map((i) => (
                   <label key={i.line_id}>
-                    {i.item_sku || i.item_name} · {day(i.pickup)} — {day(i.due)}{" "}
+                    <span className="piece-name" title={i.item_name}>{i.item_sku || i.item_name}</span> · {day(i.pickup)} — {day(i.due)}{" "}
                     · Precio por unidad (€)
                     <input
                       required
@@ -203,7 +204,7 @@ export async function Ticket({
                     {q.quote_items.map((i) => (
                       <div key={i.id}>
                         <dt>
-                          {i.quantity} × {i.name}
+                          <span className="piece-name" title={i.name}>{i.quantity} × {i.name}</span>
                           <small className="period-note">
                             {day(i.pickup ?? s.pickup)} — {day(i.due ?? s.due)}
                           </small>
@@ -234,6 +235,7 @@ export async function Ticket({
                       <dd>{money(s.total)}</dd>
                     </div>
                   </dl>
+                  {q.issued_at && <QuotePayment />}
                   <Link className="textlink" href={"/presupuestos/" + q.id}>
                     Versión para imprimir o guardar PDF ↗
                   </Link>

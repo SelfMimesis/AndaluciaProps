@@ -1,0 +1,34 @@
+services:
+  auth:
+    image: supabase/gotrue:v2.199.0@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
+    restart: on-failure:3
+    ports:
+      - "127.0.0.1:${PORT:?}:9999"
+    environment:
+      - GOTRUE_API_HOST=0.0.0.0
+      - GOTRUE_API_PORT=9999
+      - DATABASE_URL
+      - DB_NAMESPACE
+      - GOTRUE_DB_DRIVER
+      - API_EXTERNAL_URL
+      - GOTRUE_SITE_URL
+      - LOG_LEVEL
+      - GOTRUE_LOG_LEVEL
+      - GOTRUE_JWT_SECRET
+      - GOTRUE_JWT_AUD
+      - GOTRUE_JWT_DEFAULT_GROUP_NAME
+      - GOTRUE_JWT_ADMIN_ROLES
+      - GOTRUE_EXTERNAL_EMAIL_ENABLED
+      - GOTRUE_MAILER_AUTOCONFIRM
+      - GOTRUE_MAILER_OTP_EXP
+      - GOTRUE_SMTP_HOST
+      - GOTRUE_SMTP_PORT
+      - GOTRUE_SMTP_ADMIN_EMAIL
+      - GOTRUE_SMTP_SENDER_NAME
+      - GOTRUE_MAILER_TEMPLATES_CONFIRMATION
+      - GOTRUE_MAILER_TEMPLATES_MAGIC_LINK
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 10

@@ -1,4 +1,21 @@
 import { z } from "zod";
+import { classificationName, filmGenre, groupClassifications, stylePeriod } from "./classification";
+
+function displayAttributes(attributes: Record<string, string>) {
+  const display = { ...attributes };
+  const classifications: Record<string, string[]> = {};
+  for (const [source, value] of Object.entries(attributes)) {
+    const name = classificationName(source);
+    if (name !== stylePeriod && name !== filmGenre) continue;
+    delete display[source];
+    classifications[source] = attributeValues(value);
+  }
+  for (const [name, values] of Object.entries(groupClassifications(classifications))) {
+    display[name] = values.join(", ");
+  }
+  return display;
+}
+
 export const productSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -10,7 +27,7 @@ export const productSchema = z.object({
   images: z
     .array(z.object({ src: z.string(), alt: z.string().nullish() }))
     .default([]),
-  attributes: z.record(z.string(), z.string()).default({}),
+  attributes: z.record(z.string(), z.string()).default({}).transform(displayAttributes),
   dimensions: z.record(z.string(), z.unknown()).nullish(),
   tags: z.array(z.string()).default([]),
 });
@@ -41,7 +58,7 @@ export function queryFrom(params: Params): Query {
         [params[key]].flat().filter((v): v is string => !!v && v.length <= 180),
       ),
     ].slice(0, 40);
-  const facets = Object.fromEntries(
+  const facets = groupClassifications(Object.fromEntries(
     Object.keys(params)
       .filter(
         (k) =>
@@ -51,8 +68,8 @@ export function queryFrom(params: Params): Query {
           many(k).length,
       )
       .slice(0, 18)
-      .map((k) => [k.slice(2), many(k)]),
-  );
+      .map((k) => [k.slice(2), k === "a.Color" ? many(k).slice(-1) : many(k)]),
+  ));
   const pickup = z.iso.date().safeParse(one("recogida")),
     due = z.iso.date().safeParse(one("devolucion"));
   const validDates = pickup.success && due.success && due.data >= pickup.data;
@@ -96,7 +113,7 @@ export function toggleChoice(q: Query, group: string | null, value: string) {
   const values = group === null ? q.tags : q.facets[group] || [];
   const next = values.includes(value)
     ? values.filter((v) => v !== value)
-    : [...values, value];
+    : group === "Color" ? [value] : [...values, value];
   return catalogUrl(
     q,
     group === null

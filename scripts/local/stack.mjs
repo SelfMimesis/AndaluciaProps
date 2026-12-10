@@ -9,12 +9,14 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { migrate } from "./migrate.mjs";
 import { localReminders } from "../calendar-reminders.mjs";
-import { root, envPath, host, ports, base, media, inbox } from "./config.mjs";
+import { composeAuth } from "./docker-auth.mjs";
+import { root, envPath, host, ports, base, media, inbox, dockerAuth, protectWorkspace } from "./config.mjs";
 const tools = path.resolve(".tools/native-stack");
 const children = [];
 let pg,
   db,
   gateway,
+  stopDockerAuth,
   ending = false;
 function launch(program, args, env = {}) {
   const child = spawn(program, args, {
@@ -35,6 +37,7 @@ async function stop(code) {
   if (ending) return;
   ending = true;
   gateway?.close();
+  await stopDockerAuth?.();
   for (const child of children) child.kill();
   await db?.end().catch(() => {});
   await pg?.stop().catch(() => {});
@@ -74,6 +77,7 @@ function sign(jwt, role) {
   );
 }
 async function main() {
+  await protectWorkspace();
   await mkdir(root, { recursive: true });
   const secretsFile = path.join(root, "instance.json");
   if (!existsSync(secretsFile))
@@ -88,7 +92,7 @@ async function main() {
       { flag: "wx", mode: 0o600 },
     );
   const secrets = JSON.parse(await readFile(secretsFile, "utf8"));
-  for (const name of ["auth.exe", "rest/postgrest.exe", "mailpit.exe"])
+  for (const name of [...(dockerAuth ? [] : ["auth.exe"]), "rest/postgrest.exe", "mailpit.exe"])
     await access(path.join(tools, name));
   const dir = path.join(root, "postgres");
   pg = new Embedded({
@@ -134,11 +138,16 @@ async function main() {
  commit;`);
   }
   // GoTrue creates its own auth schema functions.
+  const mailAuthFile = path.join(root, "mailpit.auth");
+  if (!existsSync(mailAuthFile))
+    await writeFile(mailAuthFile, "almacen:" + randomBytes(32).toString("base64url") + "\n", {flag:"wx",mode:0o600});
+  const mailAuth = "Basic " + Buffer.from((await readFile(mailAuthFile, "utf8")).trim()).toString("base64");
   launch(path.join(tools, "mailpit.exe"), [
     "--smtp",
     host + ":" + ports.smtp,
     "--listen",
     host + ":" + ports.inbox,
+    "--ui-auth-file", mailAuthFile,
     "--disable-version-check",
   ]);
   const authEnv = {
@@ -159,6 +168,7 @@ async function main() {
     GOTRUE_JWT_ADMIN_ROLES: "service_role",
     GOTRUE_EXTERNAL_EMAIL_ENABLED: "true",
     GOTRUE_MAILER_AUTOCONFIRM: "false",
+    GOTRUE_MAILER_OTP_EXP: "600",
     GOTRUE_SMTP_HOST: host,
     GOTRUE_SMTP_PORT: String(ports.smtp),
     GOTRUE_SMTP_ADMIN_EMAIL: "almacen@andaluciaprops.local",
@@ -167,20 +177,24 @@ async function main() {
     GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: base + "/templates/magic_link",
   };
   const authProgram = path.join(tools, "auth.exe");
-  let authAvailable = true;
-  try {
-    await promisify(execFile)(authProgram, ["version"], { windowsHide: true });
-  } catch (error) {
-    if (!["UNKNOWN", "EACCES", "EPERM"].includes(error.code) ||
-        !(await db.query("select to_regclass('auth.users') as existing")).rows[0].existing)
-      throw error;
-    authAvailable = false;
-    console.warn("Windows ha bloqueado Supabase Auth. La web pública está disponible; el acceso a cuentas requiere Auth.");
+  let authAvailable = !dockerAuth;
+  if (!dockerAuth) {
+    try {
+      await promisify(execFile)(authProgram, ["version"], { windowsHide: true });
+    } catch (error) {
+      if (!["UNKNOWN", "EACCES", "EPERM"].includes(error.code) ||
+          !(await db.query("select to_regclass('auth.users') as existing")).rows[0].existing)
+        throw error;
+      authAvailable = false;
+      console.warn("Windows ha bloqueado Supabase Auth. La web pública está disponible; el acceso a cuentas requiere Auth.");
+    }
   }
+  let failedLogins = 0, windowStart = Date.now();
   gateway = createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
     if (url.pathname === "/health") {
-      res.writeHead(200, { "X-Andalucia-Auth": authAvailable ? "enabled" : "unavailable" });
+      res.writeHead(200, { "X-Andalucia-Auth": authAvailable ? "enabled" : "unavailable",
+        "X-Andalucia-Environment": process.env.AP_STACK_TEST === "1" ? "test" : "local" });
       res.end("andalucia-local");
       return;
     }
@@ -227,6 +241,16 @@ async function main() {
         },
       },
       (response) => {
+        if (auth && response.statusCode >= 400 && ["/auth/v1/token","/auth/v1/verify"].includes(url.pathname)) {
+          if (Date.now()-windowStart >= 60000) { failedLogins=0; windowStart=Date.now(); }
+          if (++failedLogins === 10) console.warn("Alerta de acceso: 10 verificaciones fallidas en el último minuto.");
+        }
+        if (auth && req.method === "POST" && url.pathname === "/auth/v1/otp" && response.statusCode === 422) {
+          response.resume();
+          res.writeHead(200, {"Content-Type":"application/json","Cache-Control":"no-store"});
+          res.end("{}");
+          return;
+        }
         res.writeHead(response.statusCode, response.headers);
         response.pipe(res);
       },
@@ -240,7 +264,47 @@ async function main() {
   await new Promise((resolve, reject) =>
     gateway.once("error", reject).listen(ports.gateway, host, resolve),
   );
-  if (authAvailable) {
+  if (dockerAuth) {
+    const dockerHost = "host.docker.internal";
+    const env = {
+      ...authEnv,
+      DATABASE_URL: authEnv.DATABASE_URL.replace("@" + host + ":", "@" + dockerHost + ":"),
+      GOTRUE_SMTP_HOST: dockerHost,
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: authEnv.GOTRUE_MAILER_TEMPLATES_CONFIRMATION.replace(host, dockerHost),
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: authEnv.GOTRUE_MAILER_TEMPLATES_MAGIC_LINK.replace(host, dockerHost),
+    };
+    let update;
+    async function ensureAuth() {
+      const live = await fetch("http://" + host + ":" + ports.auth + "/health", {
+        signal: AbortSignal.timeout(1500),
+      }).catch(() => undefined);
+      if (authAvailable && live?.ok) return;
+      authAvailable = false;
+      await composeAuth(env, ["up", "--detach", "--wait", "--wait-timeout", "40"]);
+      if (!ending) authAvailable = true;
+    }
+    const refreshAuth = () => {
+      if (!ending && !update) update = ensureAuth().catch(() => {
+        authAvailable = false;
+      }).finally(() => { update = null; });
+      return update;
+    };
+    stopDockerAuth = async () => {
+      await update;
+      await composeAuth(env, ["down", "--timeout", "4"]).catch(() => {});
+    };
+    const initialized = (await db.query("select to_regclass('auth.users') as existing")).rows[0].existing;
+    if (initialized) {
+      void refreshAuth().then(() => {
+        if (!ending && !authAvailable)
+          console.warn("Supabase Auth está pendiente de Docker Desktop. Se reintentará el inicio en segundo plano.");
+      });
+    } else {
+      await refreshAuth();
+      if (!authAvailable) throw Error("Abre Docker Desktop e inicia el motor antes de preparar las cuentas.");
+    }
+    setInterval(refreshAuth, 30000).unref();
+  } else if (authAvailable) {
     launch(authProgram, [], authEnv);
     await wait(base + "/auth/v1/health");
   }
@@ -288,8 +352,8 @@ async function main() {
     if (ending || delivering) return;
     delivering = true;
     try {
-      const { failed } = await localReminders(pg, inbox);
-      if (failed) console.warn("Hay avisos del calendario pendientes de reintento.");
+      const { failed } = await localReminders(pg, inbox, mailAuth);
+      if (failed) console.warn("Hay avisos del almacén pendientes de reintento.");
     } catch {
       if (!ending) console.warn("No se pudieron consultar los avisos del calendario.");
     } finally { delivering = false; }

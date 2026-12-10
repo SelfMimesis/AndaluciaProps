@@ -5,6 +5,8 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 export async function temporaryDatabase() {
   const db = new PGlite({ extensions: { pg_trgm, unaccent } });
+  // Existing staff workflows run with a verified test factor. Security tests also exercise AAL1.
+  await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({aal:"aal2"})]);
   await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
  create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;

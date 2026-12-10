@@ -9,12 +9,15 @@ import {
   type Query,
 } from "@/features/catalog/model";
 import s from "./catalog.module.css";
+export type CatalogCardProduct = Pick<Product, "id" | "slug" | "name" | "images" | "categories">;
 export function ProductCard({
   product: p,
   query,
+  localMedia = !!process.env.AP_LOCAL_MEDIA_ROOT,
 }: {
-  product: Product;
+  product: CatalogCardProduct;
   query?: Query;
+  localMedia?: boolean;
 }) {
   const category = p.categories[0];
   const dates =
@@ -29,13 +32,13 @@ export function ProductCard({
         new URLSearchParams({ recogida: dates.pickup, devolucion: dates.due })
       : "");
   return (
-    <article className="product">
+    <article className="product" data-product-card>
       <div className="productphoto">
         <PieceLink aria-label={p.name} href={href}>
           {p.images[0] ? (
             <Image
-              unoptimized={p.images[0].src.startsWith("/media/")}
-              src={p.images[0].src + (process.env.AP_LOCAL_MEDIA_ROOT && p.images[0].src.startsWith("/media/") ? "?size=card" : "")}
+              unoptimized
+              src={p.images[0].src + (localMedia && p.images[0].src.startsWith("/media/") ? "?size=card" : "")}
               alt={p.images[0].alt || p.name}
               fill
               sizes={
@@ -69,12 +72,11 @@ export function ProductCard({
           </Link>
         )
       ) : (
-        <div className="tiny">{p.sku || category}</div>
+        <div className="tiny">{category}</div>
       )}
-      <h3>
+      <h3 className="piece-name" title={p.name}>
         <PieceLink href={href}>{p.name}</PieceLink>
       </h3>
-      {query ? p.sku && <p>Ref. {p.sku}</p> : category && <p>{category}</p>}
     </article>
   );
 }

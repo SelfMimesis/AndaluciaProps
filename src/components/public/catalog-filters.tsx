@@ -1,11 +1,24 @@
 "use client";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { catalogUrl, toggleChoice, type Query } from "@/features/catalog/model";
 import { todayInMadrid } from "@/features/catalog/availability";
-import { swatch } from "@/features/catalog/colors";
+import { ColorWheel } from "./color-wheel";
 import s from "./catalog.module.css";
+
+const Accordion = createContext<{
+  active: string | null;
+  toggle: (label: string) => void;
+} | null>(null);
 
 export function FilterRail({
   children,
@@ -18,9 +31,42 @@ export function FilterRail({
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const rail = useRef<HTMLElement>(null);
+  const toggleButton = useRef<HTMLButtonElement>(null);
+  const [active, setActive] = useState<string | null>("Categorías");
+  function closePanel() {
+    setOpen(false);
+    toggleButton.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (!rail.current?.contains(event.target as Node)) setOpen(false);
+    }
+    const mobile = matchMedia("(max-width: 760px)");
+    function resize() {
+      if (!mobile.matches) setOpen(false);
+    }
+    document.addEventListener("pointerdown", outside, true);
+    mobile.addEventListener("change", resize);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      mobile.removeEventListener("change", resize);
+    };
+  }, [open]);
   return (
-    <aside className={s.rail}>
+    <aside ref={rail} className={s.rail}
+      onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={event => {
+        if (open && event.key === "Escape") {
+          event.preventDefault();
+          closePanel();
+        }
+      }}>
       <button
+        ref={toggleButton}
         type="button"
         className={s.mobileToggle}
         aria-controls={id}
@@ -31,11 +77,19 @@ export function FilterRail({
         {count > 0 && <span>({count})</span>} <ChevronDown size={14} />
       </button>
       <div id={id} className={s.filterBody} data-open={open}>
-        {children}
+        <Accordion.Provider
+          value={{
+            active,
+            toggle: (label) =>
+              setActive((current) => (current === label ? null : label)),
+          }}
+        >
+          {children}
+        </Accordion.Provider>
         <button
           className={s.showResults}
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={closePanel}
         >
           Ver {total} {total === 1 ? "pieza" : "piezas"}
         </button>
@@ -46,15 +100,25 @@ export function FilterRail({
 export function FilterGroup({
   label,
   children,
-  open = true,
 }: {
   label: string;
   children: ReactNode;
-  open?: boolean;
 }) {
+  const accordion = useContext(Accordion);
   return (
-    <details className={s.group} open={open}>
-      <summary>
+    <details
+      className={s.group}
+      data-filter-group
+      open={accordion?.active === label}
+    >
+      <summary
+        onClick={(event) => {
+          if (accordion) {
+            event.preventDefault();
+            accordion.toggle(label);
+          }
+        }}
+      >
         {label}
         <ChevronDown size={14} />
       </summary>
@@ -71,10 +135,11 @@ export function Choices({
   group: string | null;
   values: string[];
 }) {
-  const colorGroup = group?.toLocaleLowerCase("es") === "color";
+  if (group?.toLocaleLowerCase("es") === "color")
+    return <ColorWheel q={q} group={group} values={values} />;
   const selected = group === null ? q.tags : q.facets[group] || [];
   return (
-    <div className={colorGroup ? s.palette : s.choices}>
+    <div className={s.choices}>
       {values.map((v) => (
         <Link
           key={v}
@@ -90,9 +155,6 @@ export function Choices({
             v
           }
         >
-          {colorGroup && swatch(v) && (
-            <i className={s.swatch} style={{ backgroundColor: swatch(v) }} />
-          )}
           {v}
           {selected.includes(v) && <Check size={12} />}
         </Link>
@@ -143,6 +205,7 @@ export function DateFilter({ q }: { q: Query }) {
   );
 }
 export function Sort({ q }: { q: Query }) {
+  if(q.facets.Color?.length) return <span className={s.sort}>Por similitud de color</span>;
   return (
     <form action="/catalogo" className={s.sort}>
       <HiddenQuery q={q} omit={["orden"]} />

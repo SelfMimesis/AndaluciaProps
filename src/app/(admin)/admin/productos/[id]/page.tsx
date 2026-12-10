@@ -7,6 +7,7 @@ import {
   type ProductInput,
 } from "@/features/catalog/editor-schema";
 import { Editor } from "@/components/admin/editor";
+import { groupClassifications } from "@/features/catalog/classification";
 export default async function ProductEditor({
   params,
   searchParams,
@@ -86,7 +87,7 @@ export default async function ProductEditor({
       description: parse.description || "",
       tags: parse.tags,
       categories: parse.product_categories.map((c) => c.category_id),
-      attributes: attrs,
+      attributes: groupClassifications(attrs),
       quantity: copy ? null : (parse.inventory?.quantity ?? null),
       verified: !copy && !!parse.inventory?.verified,
       location: parse.inventory?.location || "",
@@ -117,7 +118,7 @@ export default async function ProductEditor({
             : "Editar producto"}
       </h1>
       {id !== "nuevo" && !copy && (
-        <Link className="textlink" href={"/admin/alquileres?pieza=" + id}>
+        <Link className="textlink" href={"/admin/calendario?pieza=" + id}>
           Ver fechas de alquiler de esta pieza ↗
         </Link>
       )}
