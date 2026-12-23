@@ -8,8 +8,11 @@ export const mapDirections =
 
 export type ArchivePhoto = {
   src: string;
+  original?: string;
   alt: string;
   caption: string;
+  width: number;
+  height: number;
 };
 
 export const team = [

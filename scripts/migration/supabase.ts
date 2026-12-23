@@ -1,3 +1,4 @@
+import { photoPalette } from "../../src/lib/photo-palette";
 import { createClient } from "@supabase/supabase-js";
 import type { Category, RecordProduct } from "./io";
 
@@ -29,6 +30,8 @@ export function openSupabaseCatalog() {
         !/already exists/i.test(error.message)
       )
         throw error;
+      const indexed=await db.from("photo_palettes").upsert({storage_path:object,colors:await photoPalette(webp)},{ignoreDuplicates:true});
+      if(indexed.error) throw indexed.error;
     },
     async category(
       c: Category,

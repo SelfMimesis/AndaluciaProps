@@ -20,13 +20,16 @@ async function main() {
       text: "string",
       uuid: "string",
       date: "string",
+      time: "string",
       timestamptz: "string",
       bool: "boolean",
+      int2: "number",
       int4: "number",
       int8: "number",
       numeric: "number",
       jsonb: "Json",
       _text: "string[]",
+      _int4: "number[]",
       ...Object.fromEntries(
         enums.map((e) => [
           e.name,

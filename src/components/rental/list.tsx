@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { StatusBadge } from "./status-badge";
+import { ActivityBadge } from "@/features/rental/activity";
 import { getList, day, labels } from "@/features/rental/desk";
 export async function RequestList({
   staff,
@@ -13,6 +15,7 @@ export async function RequestList({
   const base = staff ? "/admin/solicitudes/" : "/cuenta/solicitudes/",
     url = (p: number) =>
       "?" + new URLSearchParams({ pagina: String(p), estado: status });
+  const GroupHeading = staff ? "h2" : "h3";
   return (
     <>
       <form className="desk-filters">
@@ -34,8 +37,8 @@ export async function RequestList({
       <div className="desk-list">
         {rows.map((group) => (
           <section className="project-group" key={group.group_id}>
-            <h2>{group.project_name}</h2>
-            {staff && <small>{group.email}</small>}
+            <GroupHeading>{group.project_name}</GroupHeading>
+            {staff && group.email && <small>{group.email}</small>}
             {group.entries.map((r) => (
               <Link className="desk-row" href={base + r.id} key={r.id}>
                 <div>
@@ -43,6 +46,8 @@ export async function RequestList({
                     {r.kind === "visit" ? "Cita" : "Solicitud"} ·{" "}
                     {r.id.slice(0, 8)}
                   </strong>
+                  {!staff && <ActivityBadge ticket={r.id} />}
+                  {staff && !group.email && <small dir="auto" translate="no">{r.email}</small>}
                   <small>
                     {day(r.pickup)} — {day(r.due)}
                   </small>
@@ -52,7 +57,7 @@ export async function RequestList({
                     </small>
                   )}
                 </div>
-                <span className="desk-badge">{r.state}</span>
+                <StatusBadge status={r.booking_status ?? r.status} label={r.state} />
                 <span aria-hidden="true">↗</span>
               </Link>
             ))}

@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { temporaryDatabase } from "./harness";
-import { blank, wall, shift } from "../../src/features/calendar/model";
+import {
+  blank,
+  wall,
+  shift,
+  projectColors,
+  calendarColorGroups,
+  visibleKind,
+  type CalendarProject,
+} from "../../src/features/calendar/model";
 import {
   deliverReminders,
   reminderMessage,
@@ -31,6 +39,126 @@ afterAll(async () => {
 });
 const write = (d: ReturnType<typeof blank>) =>
   db.query("select save_team_event($1)", [JSON.stringify(d)]);
+it("mantiene un color por producción aunque otra cuenta la solicite más tarde", () => {
+  const first = { id: "original", name: "Torrente 20", color_slot: 4 };
+  const later = { id: "posterior", name: " TORRENTE   20 ", color_slot: 35 };
+  const other = { id: "otro", name: "Torrente 21", color_slot: 5 };
+  const groups = calendarColorGroups([later, other, first]);
+  expect(groups.get(later.id)).toBe(groups.get(first.id));
+  expect(projectColors(groups.get(later.id))).toEqual(projectColors(first));
+  expect(projectColors(groups.get(other.id))).not.toEqual(projectColors(first));
+});
+it("incorpora la visita al aceptarla y avisa por fecha y propietario tanto de citas como de material", async () => {
+  const today = wall(new Date(Date.now() + 86400000)).slice(0, 10);
+  await who(visitor);
+  await expect(db.query("select request_visit($1,null,'Prueba',$2)",[today,randomUUID()])).rejects.toThrow();
+  const visit = (await db.query<{ id: string }>("select request_visit($1,'10:45','Visita de prueba',$2) id", [today,randomUUID()])).rows[0].id;
+  await who(staff);
+  const agenda = () => db.query("select kind,at_time from scheduled_calendar_movements($1::date,$1::date+1,null) where source_id=$2", [today,visit]);
+  expect((await agenda()).rows).toEqual([]);
+  await db.query("select review_request($1,'accept')",[visit]);
+  expect((await agenda()).rows).toEqual([{kind:"evento",at_time:"10:45:00"}]);
+  await expect(db.query("select * from claim_owner_reminders()")).rejects.toThrow();
+  await db.exec("reset role");
+  await db.query("update rental_requests set pickup=(now() at time zone 'Europe/Madrid')::date where id=$1",[visit]);
+  for (const owner of [randomUUID(),randomUUID()]) {
+    await db.query("insert into auth.users values($1,$2,now())",[owner,owner+"@example.test"]);
+    await db.query("insert into profiles(id,role) values($1,'admin')",[owner]);
+  }
+  const booking = randomUUID(), product = randomUUID();
+  await db.query("insert into products(id,name,slug) values($1,'Prueba','prueba-aviso')",[product]);
+  const eventDay = (await db.query<{day:string}>("select (now() at time zone 'Europe/Madrid')::date::text as day")).rows[0].day;
+  await db.query("insert into reservations(id,pickup,due,channel,status) values($1,$2,$2,'test','confirmed')",[booking,eventDay]);
+  await db.query("insert into reservation_items(reservation_id,product_id,quantity,starts_on,ends_on,pickup,due) values($1,$2,1,$3,$3,$3,$3)",[booking,product,eventDay]);
+  await db.query("insert into calendar_private.movement_times values ($1,'recogida',$2,'00:00'),($1,'entrega',$2,'00:01')",[booking,eventDay]);
+  await db.exec("set role ap_mail_worker");
+  const claim = () => db.query<{kind:string;claim:string;email:string}>("select * from claim_owner_reminders()");
+  const alerts = (await claim()).rows;
+  expect(alerts.map(x=>x.kind).sort()).toEqual(["pickup","pickup","return","return","visit","visit"]);
+  expect(new Set(alerts.map(x=>x.email)).size).toBe(2);
+  expect((await claim()).rows).toEqual([]);
+  await db.exec("reset role");
+  await db.query("update reservations set status='cancelled' where id=$1",[booking]);
+  for (const alert of alerts) {
+    expect((await db.query("select owner_reminder_current($1,$2) ok",[alert.claim,alert.email])).rows).toEqual([{ok:alert.kind==="visit"}]);
+    if (alert.kind==="visit") await db.query("select finish_owner_reminder($1)",[alert.claim]);
+  }
+  expect((await claim()).rows).toEqual([]);
+});
+it("mantiene el color del proyecto entre citas y limita la lista al equipo", async () => {
+  await who(staff);
+  const first = {
+    ...blank("2027-01-21T09:00"),
+    title: "Ensayo de recogida",
+    kind: "recogida" as const,
+    new_project: "Prueba de calendario",
+  };
+  await write({ ...first, repeat: "daily", count: 2 });
+  await write({
+    ...first,
+    id: randomUUID(),
+    kind: "entrega",
+    new_project: "  PRUEBA  de calendario ",
+  });
+  await write({ ...first, id: randomUUID(), new_project: "Segundo ensayo" });
+  const projects = (
+    await db.query<CalendarProject>(
+      "select * from team_calendar_projects order by color_slot",
+    )
+  ).rows;
+  expect(projects).toHaveLength(2);
+  expect(
+    (
+      await db.query("select id from team_events where project_id=$1", [
+        projects[0].id,
+      ])
+    ).rows,
+  ).toHaveLength(3);
+  expect(projectColors(projects[0]).edge).not.toBe(
+    projectColors(projects[1]).edge,
+  );
+  expect(projectColors(projects[0])).toEqual(
+    projectColors({ ...projects[0], name: "Otro título" }),
+  );
+  const legacy = {
+    ...first,
+    id: randomUUID(),
+    kind: "reunion",
+    project_id: projects[0].id,
+    new_project: "",
+  };
+  await db.query("select save_team_event($1)", [JSON.stringify(legacy)]);
+  expect(visibleKind("reunion")).toBe("evento");
+  await db.query("select save_team_event($1)", [
+    JSON.stringify({
+      ...legacy,
+      kind: "evento",
+      version: 1,
+      project_id: undefined,
+    }),
+  ]);
+  expect(
+    (
+      await db.query("select kind,project_id from team_events where id=$1", [
+        legacy.id,
+      ])
+    ).rows[0],
+  ).toEqual({ kind: "reunion", project_id: projects[0].id });
+  await expect(
+    write({ ...first, version: 99, new_project: "Proyecto fallido" }),
+  ).rejects.toThrow("ha cambiado");
+  expect(
+    (await db.query("select id from team_calendar_projects")).rows,
+  ).toHaveLength(2);
+  await who(visitor);
+  expect(
+    (await db.query("select id from team_calendar_projects")).rows,
+  ).toHaveLength(0);
+  await db.exec("reset role; set role anon");
+  await expect(
+    db.query("select id from team_calendar_projects"),
+  ).rejects.toThrow();
+});
 it("guarda la serie una sola vez, mantiene la hora de Madrid al cambiar el reloj y protege los cambios simultáneos", async () => {
   await who(staff);
   const event = {

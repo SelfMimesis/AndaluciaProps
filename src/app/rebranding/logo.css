@@ -1,0 +1,173 @@
+.logo-page { container-type:inline-size; aspect-ratio:16/9; display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:white; color:#20362a; overflow:hidden; }
+.logo-page header,.logo-page footer {display:flex;align-items:baseline;gap:1em;padding:2.4cqw 4cqw;font-size:clamp(10px,1.15cqw,20px)}
+.logo-page h2 {margin:0;font:400 clamp(18px,3.2cqw,58px)/1.05 var(--book-serif),serif}
+.book .bookname,.book .index h2,.book .logo-page h2,.book .report-example h3,.book .hosting-price bdi {font-variation-settings:"opsz" 48}
+.logo-page header {align-items:center;justify-content:space-between}
+.corner-signature {display:block;width:clamp(58px,10cqw,150px);height:auto;flex:none}
+.logo-page footer span {margin-inline-end:auto;letter-spacing:.08em}
+.logo-page a {color:inherit;text-underline-offset:.25em}
+.geo-sheet {margin:0 4cqw;display:grid;grid-template-columns:55% 1fr;gap:4cqw;align-items:center}
+.geo-page .geo-preview {display:block;position:relative;background:#102019}
+.geo-preview img {display:block;width:100%;height:auto}
+/* Match the animated area of the 1280 × 820 capture. Print uses the still underneath. */
+.geo-preview canvas {position:absolute;left:0;top:9.88%;width:46.1%;height:90%;object-fit:cover;background:#102019}
+.geo-copy h3 {margin:0 0 .72em;font:400 3.05cqw/1.1 var(--book-serif),serif;font-variation-settings:"opsz" 48;text-wrap:balance}
+.geo-copy p {margin:1em 0 0;font:450 1.37cqw/1.48 var(--book-sans),sans-serif;text-wrap:pretty}
+.geo-page footer a {white-space:nowrap;letter-spacing:normal}
+@media print {
+  .geo-page .geo-preview canvas {display:none}
+  .geo-page footer a {display:inline}
+}
+@media screen and (max-width:600px) and (orientation:portrait) {
+  .mode-lectura .geo-page {aspect-ratio:auto}
+  .mode-lectura .geo-sheet {grid-template-columns:1fr;gap:6cqw}
+  .mode-lectura .geo-copy h3 {font-size:7cqw}
+  .mode-lectura .geo-copy p {font-size:1rem}
+  .mode-lectura .geo-page footer {flex-wrap:wrap}
+}
+.hosting-sheet {margin:0 4cqw;padding:4cqw;background:#20362a;color:#fff;display:grid;grid-template-columns:1fr 1fr;gap:4cqw;align-items:center}
+.hosting-price h3 {margin:0;color:#e3e5cf;font:500 1.8cqw/1.2 var(--book-sans),sans-serif}
+.hosting-price p {margin:1cqw 0 0;display:grid;gap:.5cqw;font:400 2cqw/1.2 var(--book-sans),sans-serif}
+.hosting-price bdi {font:400 8cqw/1 var(--book-serif),serif;white-space:nowrap}
+.hosting-scope {border-inline-start:1px solid #879883;padding-inline-start:4cqw;font:400 1.65cqw/1.5 var(--book-sans),sans-serif}
+.hosting-scope p {margin:0 0 1.3em}
+.hosting-scope small {display:block;color:#e3e5cf;font-size:.85em}
+.logo-page.hosting-budget footer a {display:inline}
+@media screen and (max-width:600px) and (orientation:portrait) {
+  .mode-lectura .hosting-budget {aspect-ratio:auto}
+  .mode-lectura .hosting-sheet {grid-template-columns:1fr;padding:6cqw;gap:5cqw}
+  .mode-lectura .hosting-price h3,.mode-lectura .hosting-price p,.mode-lectura .hosting-scope {font-size:.95rem}
+  .mode-lectura .hosting-price bdi {font-size:14cqw}
+  .mode-lectura .hosting-scope {border-inline-start:0;border-block-start:1px solid #879883;padding:4cqw 0 0}
+}
+.logo-stage {display:flex;align-items:center;justify-content:center;gap:6cqw;min-height:0}
+.logo-stage img {display:block;height:auto;object-fit:contain}
+.logo-page-0 {background:#20362a;color:white}
+.logo-page-0 .logo-stage img {width:75%}
+.logo-page-1 .logo-stage {gap:0;border-block:1px solid #20362a}
+.logo-page-1 .logo-stage>div {height:100%;width:50%;display:grid;place-items:center}
+.logo-page-1 .logo-stage>div+div {background:#20362a}
+.logo-page-1 .logo-stage img {width:83%}
+.logo-page-2 .logo-stage>img {height:90%;width:auto;max-width:48%}
+.avatar-profile,.social-profile {display:flex;align-items:center;gap:1cqw;font-size:2cqw}
+.avatar-profile img {width:6cqw;border-radius:100%}
+.logo-page-3 .logo-stage,.logo-page-4 .logo-stage {background:#e8ebe7;padding:1.6cqw}
+.logo-page-3 .logo-stage>img,.logo-page-4 .logo-stage>img {height:100%;width:auto}
+.social-preview {width:19%;background:white;padding:.7cqw;box-shadow:0 .2cqw 1cqw #20362a18}
+.social-preview>img {width:100%}
+.social-profile {gap:.6cqw;font-size:.95cqw;padding:0 0 .7cqw}
+.social-profile img {width:2cqw;border-radius:50%}
+@media(max-width:600px) and (orientation:portrait) {
+.mode-lectura .logo-page {aspect-ratio:4/5}
+.mode-lectura .logo-page header,.mode-lectura .logo-page footer {padding:5cqw}
+.mode-lectura .logo-stage {flex-wrap:wrap}
+.mode-lectura .logo-page-1 .logo-stage>div {width:100%;height:50%}
+.mode-lectura .logo-page-2 .logo-stage>img {height:auto;width:55%;max-width:100%}
+.mode-lectura .logo-page-3 .logo-stage>img,.mode-lectura .logo-page-4 .logo-stage>img {max-width:63%}
+.mode-lectura .social-preview {width:25%}
+}
+@media print {.logo-page a {display:none}.book .logo-page {aspect-ratio:16/9}}
+.brand-firma-vertical .logo-stage img {width:48%;max-height:92%}
+.rhythm {width:73%;display:grid;gap:3cqw}
+.rhythm img {width:95%}
+.rhythm p {font:400 clamp(14px,1.9cqw,30px)/1.5 var(--book-sans),sans-serif;max-width:60ch;margin:0}
+.small-marks {display:flex;align-items:baseline;gap:2.4cqw;padding:2cqw;border-block:1px solid #20362a}
+.small-marks figure {margin:0;display:grid;justify-items:center;gap:1.5cqw;font-size:clamp(10px,1.2cqw,20px)}
+.brand-story .logo-stage,.brand-documento .logo-stage,.brand-tarjeta-anverso .logo-stage {background:#e8ebe7;padding:1.5cqw;gap:2cqw}
+.brand-story .logo-stage img,.brand-documento .logo-stage img {height:100%;width:auto;max-width:95%}
+.brand-tarjeta-anverso .logo-stage img {width:44%;box-shadow:0 .25cqw .8cqw #20362a12}
+@media(max-width:600px) and (orientation:portrait){
+.mode-lectura .brand-tarjeta-anverso .logo-stage {flex-direction:column;flex-wrap:nowrap}
+.mode-lectura .brand-tarjeta-anverso .logo-stage img {width:52%}
+.mode-lectura .brand-favicon .logo-stage {flex-direction:column;gap:6cqw}
+.mode-lectura .rhythm {width:85%}
+}
+
+
+/* The printed book has its own grid at the final trim size of 320 × 180 mm. */
+.logo-stage .press-scene,.press-letterhead,.logo-page .press-folio {display:none}
+@media print {
+  .book .frame,.book.mode-pase .frame:not([data-active="true"]) {width:320mm;height:180mm}
+  .book .logo-page {width:320mm;height:180mm;position:relative;display:grid;grid-template-rows:29mm 1fr 16mm;aspect-ratio:auto}
+  .logo-page header,.logo-page footer {padding:0 12mm;align-items:center}
+  .logo-page h2 {font-size:23pt;line-height:1.04}
+  .logo-page .corner-signature {width:34mm}
+  .logo-page footer {font-size:9pt;font-variant-numeric:tabular-nums}
+  .logo-page footer .press-folio {display:block;margin:0;margin-inline-start:auto;letter-spacing:.04em}
+  .logo-page footer span:first-child {letter-spacing:.035em}
+  .brand-firma-blanca footer span:first-child,.brand-firma-vertical footer span:first-child,.brand-ritmo footer span:first-child {display:none}
+  .brand-firma-blanca .logo-stage img {width:89%}
+  .brand-firma-verde .logo-stage {margin:0 12mm;border:1px solid #20362a}
+  .brand-firma-vertical .logo-stage img {width:57%;max-height:100%}
+  .brand-ritmo .rhythm {width:calc(100% - 24mm);gap:10mm}
+  .brand-ritmo .rhythm img {width:86%}
+  .brand-ritmo .rhythm p {font-size:15pt;line-height:1.4;max-width:173mm;margin-inline-start:auto;border-inline-start:1mm solid #84905c;padding-inline-start:6mm}
+  .brand-favicon .logo-stage {margin:0 12mm;gap:12mm;justify-content:space-between}
+  .brand-favicon .small-marks {width:50%;height:62mm;align-items:baseline;justify-content:space-around;align-content:center;flex-wrap:wrap;border:0;background:#f4f5f2}
+  .brand-favicon .small-marks figcaption {font-size:10pt}
+  .brand-avatar .logo-stage {margin:0 12mm;justify-content:space-around;background:#f4f5f2}
+  .brand-avatar .logo-stage>img {height:100%}
+  .brand-avatar .avatar-profile img {width:19mm}
+  .brand-post-pieza .logo-stage,.brand-story .logo-stage,.brand-documento .logo-stage {margin:0 12mm;gap:16mm;padding:0;background:#f2f3ef}
+  .brand-post-pieza .social-preview {width:21%;padding:2mm;box-shadow:none}
+  .brand-post-escena .logo-stage {display:grid;grid-template-columns:1.45fr 1fr;gap:6mm;margin:0 12mm;background:white;padding:0}
+  .brand-post-escena .logo-stage .press-scene {display:block;width:100%;height:100%;object-fit:cover;object-position:72% center}
+  .brand-post-escena .logo-stage>img:not(.press-scene) {width:100%;height:100%;object-fit:contain}
+  .brand-post-escena .social-preview {display:none}
+  .brand-story .logo-stage {background:#20362a;justify-content:center}
+  .brand-story .logo-stage>img {height:100%}
+  .brand-tarjeta-anverso .logo-stage {margin:0 12mm;gap:5mm;padding:0;background:white}
+  .brand-tarjeta-anverso .logo-stage img {width:calc(50% - 2.5mm);box-shadow:none;outline:.2mm solid #d5dad6}
+  .brand-documento .logo-stage {display:flex;justify-content:space-evenly;padding:4mm;gap:8mm}
+  .press-letterhead {display:block;width:51%;height:74%;overflow:hidden;position:relative;align-self:center;background:white}
+  .brand-documento .press-letterhead img {width:100%;height:auto;max-width:none;position:absolute;inset:0 auto auto 0}
+  .brand-documento .logo-stage>img {height:100%;width:auto;max-width:42%}
+}
+
+.brand-story .logo-stage {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:center;align-items:center;gap:1cqw;padding:2cqw;background:#edf0eb}
+.brand-story .logo-stage>img {width:100%;height:auto;max-width:none}
+@media screen and (max-width:600px) and (orientation:portrait){
+  .mode-lectura .brand-story .logo-stage {grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw;padding:3cqw}
+}
+.brand-story picture {display:block;min-width:0}
+.brand-story .logo-stage picture img {width:100%;height:auto;max-width:none}
+.story-play {border:0;background:transparent;color:inherit;text-decoration:underline;text-underline-offset:.25em}
+@media screen {
+.logo-page footer :is(a,button) {min-height:44px;display:inline-flex;align-items:center;padding-inline:5px}
+.logo-page footer :is(a,button):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+}
+@media print {.story-play {display:none}}
+.report-example {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5cqw;margin:0 4cqw;color:#20362a}
+.report-example h3 {margin:.3em 0;font:400 3.25cqw/1.05 var(--book-serif),Georgia,serif;text-wrap:balance}
+.report-reading {font-size:1.55cqw;line-height:1.45}
+.report-reading small,.mail-body small,.heat-proof figcaption {font-size:1.12cqw}
+.report-reading p {margin:.8em 0}
+.report-reading aside {padding-block-start:.8em;border-block-start:1px solid #b7c1af;font-size:.86em}
+.mail-proof {border:1px solid #cdd3c8;text-align:center;background:white}
+.mail-banner {position:relative;display:grid;justify-items:center;gap:.5cqw;background:radial-gradient(ellipse at 50% 0%,#20362a 18%,#486348 58%,#b5c3a6 79%,white 100%);padding:1.1cqw 0 2cqw;color:white}
+.mail-banner strong {font:600 1.65cqw/1.3 sans-serif}
+.mail-banner img {width:8cqw;height:auto}
+.hello-note {position:absolute;inset:38% auto auto 23%;background:#e2edcb;color:#20362a;border-radius:1em 1em .2em 1em;padding:.35em .8em;font-size:1.5cqw}
+.mail-body {padding:1cqw 3.3cqw 1.6cqw}
+.mail-body h3 {font-size:2.6cqw}
+.mail-body p {font-size:1.42cqw;line-height:1.4;margin:.6em 0}
+.mail-cta {display:inline-block;background:#20362a;color:white;border-radius:2em;padding:.5em 1.2em;font-size:1.2cqw}
+.experience-example {grid-template-columns:1.18fr 1fr;gap:3.3cqw}
+.heat-proof {margin:0}
+.heat-screen {position:relative}
+.heat-screen img {display:block;width:100%;height:auto}
+.hotspot {position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#d82f18e6 0%,#ffb300ce 20%,#efeb388f 37%,#44b99b80 55%,#3e66b030 70%,transparent 75%)}
+.hot-first {left:10.8%;top:62.1%;width:19%;height:17%}
+.hot-second {left:93.3%;top:93.5%;width:12%;height:10%}
+.heat-proof figcaption {display:flex;justify-content:space-between;margin-top:1em}
+.heat-scale {display:inline-flex;align-items:center;gap:.5em}
+.heat-scale i {width:3.5cqw;height:.5em;background:linear-gradient(90deg,#4a91a1,#f1d44c,#d83b25)}
+@media screen and (max-width:600px) and (orientation:portrait) {
+  .mode-lectura .web-report {aspect-ratio:auto}
+  .mode-lectura .report-example {display:block}
+  .mode-lectura .report-reading {font-size:.92rem;margin:1.2rem 0}
+  .mode-lectura .report-example h3 {font-size:1.5rem}
+  .mode-lectura .report-example small,.mode-lectura .heat-proof figcaption,.mode-lectura .mail-cta {font-size:.72rem}
+  .mode-lectura .mail-banner img {width:4rem;height:auto}
+  .mode-lectura .mail-body p,.mode-lectura .mail-banner strong,.mode-lectura .hello-note {font-size:.9rem}
+}

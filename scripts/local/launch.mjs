@@ -2,13 +2,13 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
 import { prepareWeb } from "./web-build.mjs";
+import { base as localBase, dockerAuth, nativePrograms, protectWorkspace } from "./config.mjs";
 const envFile = existsSync(".env.local")
   ? readFileSync(".env.local", "utf8")
   : "";
 const explicit =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
   /^NEXT_PUBLIC_SUPABASE_URL=(.+)$/m.exec(envFile)?.[1]?.trim();
-const localBase = "http://127.0.0.1:55480";
 const run = (file, args) =>
   spawn(file, args, { stdio: "inherit", windowsHide: true });
 const finished = (child) =>
@@ -31,6 +31,7 @@ async function ready() {
 }
 let stack;
 try {
+  await protectWorkspace();
   if (!explicit || explicit === localBase) {
     if (await ready()) {
       if (
@@ -41,7 +42,7 @@ try {
         throw Error("No se pudieron aplicar las migraciones locales.");
     } else {
       if (
-        !["auth.exe", "rest/postgrest.exe", "mailpit.exe"].every((f) =>
+        !nativePrograms.every((f) =>
           existsSync(".tools/native-stack/" + f),
         )
       ) {
@@ -52,6 +53,7 @@ try {
             "Bypass",
             "-File",
             "scripts/local/install-windows.ps1",
+            ...(dockerAuth ? ["-DockerAuth"] : []),
           ]),
         );
         if (installation !== 0)
@@ -61,7 +63,7 @@ try {
         stdio: ["inherit", "inherit", "inherit", "ipc"],
         windowsHide: true,
       });
-      for (let n = 0; n < 160; n++) {
+      for (let n = 0; n < (dockerAuth ? 360 : 160); n++) {
         if (stack.exitCode !== null)
           throw Error("El almacén no pudo arrancar.");
         if (existsSync(".env.local") && (await ready())) break;

@@ -6,6 +6,7 @@ const lastCatalog = "ap-catalog-visit";
 export function PieceLink({ children, ...props }: ComponentProps<typeof Link>) {
   return (
     <Link
+      prefetch={false}
       {...props}
       onClick={() => {
         try {
@@ -25,25 +26,32 @@ export function PieceLink({ children, ...props }: ComponentProps<typeof Link>) {
     </Link>
   );
 }
-export function CatalogReturn() {
+export function CatalogReturn({ href = "/catalogo" }: { href?: string }) {
   const router = useRouter();
   return (
     <Link
       className="textlink"
-      href="/catalogo"
+      href={href}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey) return;
         try {
           const last = JSON.parse(
             sessionStorage.getItem(lastCatalog) || "null",
           );
-          if (last && /^\/catalogo(?:\?|$)/.test(last.url)) {
+          const filters = (url: string) => {
+            const params = new URL(url, location.origin).searchParams;
+            params.delete("pagina");
+            params.sort();
+            return params.toString();
+          };
+          if (last && /^\/catalogo(?:\?|$)/.test(last.url) && filters(last.url) === filters(href)) {
             e.preventDefault();
             router.push(last.url, { scroll: false });
             const target = Math.max(0, Number(last.scroll) || 0);
             let attempts = 0;
             const restore = () => {
-              if (location.pathname === "/catalogo") {
+              if (location.pathname === "/catalogo" && document.querySelector("[data-catalog-grid]") &&
+                  (document.documentElement.scrollHeight >= target + innerHeight || attempts > 90)) {
                 window.scrollTo({ top: target, behavior: "instant" });
                 return;
               }

@@ -1,8 +1,5 @@
 "use server";
-import sharp from "sharp";
-import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { storePhoto } from "@/lib/store-catalog-photo";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/supabase";
@@ -32,51 +29,10 @@ export async function saveProduct(raw: unknown) {
   return { id: String(data) };
 }
 export async function uploadPhoto(form: FormData) {
-  const db = await requireStaff();
-  const file = form.get("file");
-  if (
-    !(file instanceof File) ||
-    file.size > 12 * 1024 * 1024 ||
-    file.size === 0
-  )
-    return { error: "Selecciona una imagen de hasta 12 MiB." };
-  try {
-    const img = sharp(Buffer.from(await file.arrayBuffer()), {
-      failOn: "warning",
-      limitInputPixels: 48000000,
-    });
-    const meta = await img.metadata();
-    if (!["jpeg", "png", "webp", "avif", "heif"].includes(meta.format || ""))
-      return { error: "Formato no permitido." };
-    const bytes = await img
-      .rotate()
-      .resize({
-        width: 2400,
-        height: 2400,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 88 })
-      .toBuffer();
-    const path =
-      "uploads/" + createHash("sha256").update(bytes).digest("hex") + ".webp";
-    if (process.env.AP_LOCAL_MEDIA_ROOT) {
-      await mkdir(join(process.env.AP_LOCAL_MEDIA_ROOT, "uploads"), {
-        recursive: true,
-      });
-      await writeFile(join(process.env.AP_LOCAL_MEDIA_ROOT, path), bytes);
-      return { path };
-    }
-    const { error } = await db.storage.from("catalog").upload(path, bytes, {
-      contentType: "image/webp",
-      cacheControl: "31536000",
-    });
-    if (error && !/already exists/i.test(error.message))
-      return { error: "Error al subir la imagen." };
-    return { path };
-  } catch {
-    return { error: "No se pudo decodificar la imagen." };
-  }
+  return storePhoto(await requireStaff(), form.get("file"), true);
+}
+export async function uploadPopupPhoto(form: FormData) {
+  return storePhoto(await requireStaff(), form.get("file"), false);
 }
 export async function bulkStatus(ids: string[], status: string) {
   const db = await requireStaff();

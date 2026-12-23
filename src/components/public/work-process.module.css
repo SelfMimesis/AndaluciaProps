@@ -1,0 +1,198 @@
+/* One reversible progress value keeps the photograph and its glass edges in register. */
+@property --ap-photo-reveal {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+.track {
+  --step-run: clamp(260px, 50svh, 600px);
+  --columns: repeat(3, minmax(0, 1fr));
+  --column-gap: clamp(22px, 3.2vw, 66px);
+  --text-column: 2 / -1;
+  --photo-rows: 0;
+  --number-width: 20px;
+  --label-gap: clamp(12px, 1.15vw, 20px);
+  background: var(--process-paper);
+}
+.pin {
+  display: grid;
+  row-gap: clamp(14px, 2svh, 24px);
+  margin-inline: var(--spread-edge);
+  padding-block: clamp(22px, 3.2svh, 42px) 6px;
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding-block-end: clamp(10px, 1.4svh, 18px);
+  border-block-end: 1px solid #9da88f;
+}
+.track .heading h2 { font-size: clamp(36px, 4.2vw, 68px); }
+.progress, .number { font: 600 12px/1.2 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.progress { display: none; white-space: nowrap; }
+.progress span { padding-inline: .5em; color: #78826d; }
+.steps { margin: 0; padding: 0; list-style: none; }
+.steps > li {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  column-gap: var(--column-gap);
+  padding-block: clamp(12px, 1.45vw, 24px);
+}
+.visual { inline-size: min(100%, 480px); }
+.visual figure > div { aspect-ratio: 8 / 5; overflow: hidden; }
+.visual figure img { object-fit: cover; }
+.visual figure figcaption { color: #52604d; }
+.narration { grid-column: var(--text-column); min-inline-size: 0; }
+.narration h3 { margin: 0; font-size: clamp(30px, 3.12vw, 52px); font-weight: 400; letter-spacing: var(--text-tracking); }
+.label {
+  display: grid;
+  grid-template-columns: var(--number-width) minmax(0, 1fr);
+  inline-size: 100%;
+  min-block-size: 44px;
+  align-items: baseline;
+  gap: var(--label-gap);
+  padding-block: clamp(4px, .7svh, 9px);
+  font: inherit;
+  line-height: 1.06;
+  letter-spacing: inherit;
+  text-align: start;
+  color: inherit;
+}
+.number { position: relative; white-space: nowrap; color: #52604d; }
+.compactTitle { display: none; }
+.detail p {
+  max-inline-size: 51ch;
+  margin: 0;
+  padding-block: 3px clamp(8px, 1.25svh, 16px);
+  margin-inline-start: calc(var(--number-width) + var(--label-gap));
+  font: 400 clamp(15px, 1.04vw, 18px)/1.5 var(--sans);
+  color: #354936;
+}
+.track[data-sync]::after {
+  content: "";
+  display: block;
+  block-size: calc(var(--step-count) * var(--step-run));
+}
+.track[data-sync] .pin {
+  position: sticky;
+  inset-block-start: var(--nav-height);
+  min-block-size: calc(100dvh - var(--nav-height));
+  align-content: center;
+  padding-block: clamp(8px, 2svh, 24px);
+  background: var(--process-paper);
+}
+.track[data-sync] .progress { display: inline; }
+.track[data-sync] .steps {
+  display: grid;
+  grid-template-columns: var(--columns);
+  column-gap: var(--column-gap);
+}
+.track[data-sync] .steps > li { display: contents; }
+.track[data-sync] .visual {
+  grid-column: 1;
+  grid-row: 1 / span calc(var(--step-count) + 1);
+  align-self: center;
+  z-index: var(--step);
+  inline-size: min(100%, 480px, 64svh);
+}
+.track[data-sync] .visual figure > div {
+  --ap-photo-reveal: 1;
+  /* Five adjacent strips travel together at the seam between the two photos. */
+  --glass-edge: calc(var(--ap-photo-reveal) * 125% - 25%);
+  mask-image: linear-gradient(to top,
+    #000 var(--glass-edge),
+    rgb(0 0 0 / 86%) var(--glass-edge) calc(var(--glass-edge) + 5%),
+    rgb(0 0 0 / 69%) 0 calc(var(--glass-edge) + 10%),
+    rgb(0 0 0 / 50%) 0 calc(var(--glass-edge) + 15%),
+    rgb(0 0 0 / 32%) 0 calc(var(--glass-edge) + 20%),
+    rgb(0 0 0 / 15%) 0 calc(var(--glass-edge) + 25%),
+    transparent 0);
+  transition: --ap-photo-reveal 560ms cubic-bezier(.35, 0, .2, 1);
+}
+.track[data-sync] li:not([data-revealed]) .visual figure > div { --ap-photo-reveal: 0; }
+.track[data-sync] .visual figure > div::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--glass-edge);
+  height: 25%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(246 247 242 / 46%), rgb(233 217 194 / 12%) 1px,
+    transparent 80%, rgb(32 54 42 / 12%)) 0 0 / 100% 20% repeat-y;
+  backdrop-filter: blur(3px);
+}
+.track[data-sync] li:not([data-current]) figcaption { visibility: hidden; }
+.track[data-sync] .narration { display: contents; }
+.track[data-sync] .narration h3 {
+  grid-column: var(--text-column);
+  grid-row: calc(var(--photo-rows) + var(--step) + 1);
+  align-self: center;
+}
+.track[data-sync] [data-revealed] h3 { grid-row: calc(var(--photo-rows) + var(--step)); }
+.track[data-sync] .label { color: #6a7563; transition: color .25s; }
+.track[data-sync] :is([data-current] .label, .label:hover, .label:focus-visible) { color: var(--green); }
+.track[data-sync] [data-current] .number::after {
+  content: ""; position: absolute; inset-inline-start: 0; inset-block-end: -4px;
+  inline-size: 2ch; block-size: 1px; background: currentColor;
+}
+.track[data-sync] .detail {
+  /* Sharing the active row reserves room for the longest translation at every step. */
+  grid-column: var(--text-column);
+  grid-row: calc(var(--photo-rows) + var(--current-step) + 1);
+  visibility: hidden;
+  opacity: 0;
+  clip-path: inset(0 0 100%);
+  transition: opacity .24s ease, clip-path .32s ease;
+}
+.track[data-sync] [data-current] .detail { visibility: visible; opacity: 1; clip-path: inset(-.2em); }
+
+@media (min-width: 700px) and (max-width: 999px) {
+  .track { --columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+@media (max-width: 699px) {
+  .track { --columns: minmax(0, 1fr); --text-column: 1; --photo-rows: 1; --number-width: 17px; --label-gap: 10px; }
+  .pin { padding-block: 18px 4px; row-gap: 10px; }
+  .track[data-sync] .pin { display: flex; flex-direction: column; padding-block-end: 4px; }
+  .track[data-sync] .heading, .track[data-sync] .pin > nav { margin-block-start: auto; }
+  .track .heading h2 { font-size: clamp(32px, 7.6vw, 44px); }
+  .steps > li { row-gap: 7px; }
+  .visual { inline-size: 100%; }
+  .visual figure > div { aspect-ratio: 16 / 9; }
+  .narration h3 { font-size: clamp(27px, 6.6vw, 40px); }
+  .label { padding-block: 4px; align-items: center; }
+  .detail p { font-size: 14px; line-height: 1.45; padding-block-end: 8px; }
+  .track[data-sync] .visual { grid-area: 1 / 1; inline-size: 100%; padding-block-end: 7px; }
+  .track[data-sync] .visual figure > div { aspect-ratio: auto; block-size: clamp(112px, 19svh, 185px); }
+}
+@media (max-width: 699px) and (max-height: 740px) {
+  .track[data-sync] .pin { padding-block: 6px; row-gap: 6px; }
+  .track[data-sync] .heading { padding-block-end: 6px; }
+  .track[data-sync] .steps { grid-template-columns: repeat(var(--step-count), minmax(0, 1fr)); column-gap: 6px; }
+  .track[data-sync] .visual { grid-column: 1 / -1; padding-block-end: 0; }
+  .track[data-sync] .visual figure > div { block-size: clamp(84px, 16svh, 106px); }
+  .track[data-sync] .steps .narration h3 { grid-area: 2 / var(--step); }
+  .track[data-sync] .label { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; gap: 0; border-block-end: 1px solid #aeb8a1; }
+  .track[data-sync] .labelText {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .track[data-sync] [data-current] .label { border-color: var(--green); }
+  .track[data-sync] [data-current] .number::after { display: none; }
+  .track[data-sync] .detail { grid-area: 3 / 1 / auto / -1; }
+  .track[data-sync] .compactTitle {
+    display: block; margin-block-start: 7px; color: var(--green);
+    font: 400 clamp(23px, 5.6vw, 29px)/1.1 var(--heading-font);
+  }
+  .track[data-sync] .detail p { margin-inline: 0; }
+}
+@media (max-width: 699px) and (max-height: 600px) {
+  .track[data-sync] .pin { row-gap: 3px; }
+  .track[data-sync] .heading { column-gap: 4px; }
+  .track[data-sync] .visual figure > div { block-size: 76px; }
+  .track[data-sync] .detail p { padding-block-end: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track[data-sync] .visual figure > div, .track .label, .track .detail { transition: none; }
+  .track[data-sync] .visual figure > div::after { display: none; }
+}

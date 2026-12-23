@@ -5,8 +5,9 @@ import sharp from "sharp";
 
 const pending = new Map<string, Promise<Buffer>>();
 
-export async function catalogThumbnail(root: string, key: string, version: string) {
-  const file = join(root, "thumb-640-v1", key + "." + version + ".webp");
+export async function catalogThumbnail(root: string, key: string, version: string, size: "card" | "cover" = "card") {
+  const cover = size === "cover";
+  const file = join(root, cover ? "thumb-cover-v1" : "thumb-640-v1", key + "." + version + ".webp");
   try {
     return await readFile(file);
   } catch (error) {
@@ -15,9 +16,12 @@ export async function catalogThumbnail(root: string, key: string, version: strin
   const running = pending.get(file);
   if (running) return running;
   const build = async () => {
-    const bytes = await sharp(join(root, key)).resize({
-      width: 640, height: 640, fit: "inside", withoutEnlargement: true,
-    }).webp({quality: 77}).toBuffer();
+    const image = sharp(join(root, key));
+    if (cover) image.trim({ background: "#ffffff", threshold: 12 });
+    const side = cover ? 1152 : 640;
+    const bytes = await image.resize({
+      width: side, height: side, fit: "inside", withoutEnlargement: true,
+    }).webp({quality: cover ? 83 : 77}).toBuffer();
     await mkdir(dirname(file), {recursive: true});
     const tmp = file + "." + randomUUID() + ".tmp";
     try {

@@ -1,3 +1,4 @@
+import { PageArrival } from "@/components/public/page-motion";
 import { Cart } from "@/components/public/cart";
 import { configured, database } from "@/lib/supabase";
 export const metadata = { title: "Mi selección" };
@@ -8,13 +9,14 @@ export default async function Selection() {
     db && user
       ? await db
           .from("rental_projects")
-          .select("name, customers!inner(user_id)")
+          .select("name, customers!inner(user_id), rental_requests!inner()")
           .eq("customers.user_id", user.id)
+          .in("rental_requests.status", ["received", "in_review"])
           .order("name")
-          .limit(100)
       : null;
   return (
     <section className="section inner">
+      <PageArrival path="/seleccion" />
       <p className="eyebrow">
         <span /> SOLICITUD DE PRESUPUESTO
       </p>

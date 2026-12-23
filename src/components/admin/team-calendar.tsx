@@ -7,20 +7,23 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import FullCalendar from "@fullcalendar/react";
 import dayGrid from "@fullcalendar/daygrid";
 import timeGrid from "@fullcalendar/timegrid";
 import list from "@fullcalendar/list";
 import interaction from "@fullcalendar/interaction";
 import luxon from "@fullcalendar/luxon3";
-import es from "@fullcalendar/core/locales/es";
+import allLocales from "@fullcalendar/core/locales-all";
+import { useLanguage } from "@/features/i18n/client";
 import type { DatesSetArg, EventApi } from "@fullcalendar/core";
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Plus,
+  PackageOpen,
+  Truck,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
@@ -28,19 +31,35 @@ import {
   blank,
   edit,
   kinds,
+  projectColors,
+  calendarColorGroups,
+  visibleKind,
   shift,
   wall,
   zone,
   type CalendarResult,
+  type CalendarPeriod,
+  type CalendarInitial,
+  type CalendarProduct,
+  type RentalFilter,
+  type CalendarProject,
+  type RentalMovement,
   type Draft,
   type Kind,
   type TeamEvent,
 } from "@/features/calendar/model";
+import { MovementTimeEditor } from "./movement-time-editor";
 import { CalendarEditor } from "./calendar-editor";
+import { CalendarRentals, RentalFilters } from "./calendar-rentals";
 import "./team-calendar.css";
 
 const plugins = [dayGrid, timeGrid, list, interaction, luxon];
 const types = Object.keys(kinds) as Kind[];
+const typeIcons = {
+  recogida: PackageOpen,
+  entrega: Truck,
+  evento: CalendarDays,
+};
 const views = {
   timeGridDay: "Día",
   timeGridWeek: "Semana",
@@ -53,7 +72,13 @@ const timeFormat = {
   hour12: false,
 } as const;
 type Props = {
-  load: (from: string, to: string) => Promise<TeamEvent[]>;
+  initial: CalendarInitial;
+  productOptions: () => Promise<CalendarProduct[]>;
+  load: (
+    from: string,
+    to: string,
+    filter: RentalFilter,
+  ) => Promise<CalendarPeriod>;
   save: (d: Draft) => Promise<CalendarResult>;
   remove: (
     id: string,
@@ -65,6 +90,8 @@ const onClient = () => true,
   onServer = () => false,
   subscribe = () => () => {};
 const emptyRows: TeamEvent[] = [];
+const emptyProjects: CalendarProject[] = [];
+const emptyMovements: RentalMovement[] = [];
 export function TeamCalendar(props: Props) {
   const ready = useSyncExternalStore(subscribe, onClient, onServer);
   return ready ? (
@@ -73,24 +100,68 @@ export function TeamCalendar(props: Props) {
     <p role="status">Abriendo el calendario…</p>
   );
 }
-function Workspace({ load, save, remove }: Props) {
+function Workspace({ load, save, remove, initial, productOptions }: Props) {
+  const language = useLanguage();
+  const router = useRouter();
   const calendar = useRef<FullCalendar>(null);
+  const span = initial.first
+    ? 1 + (Date.parse(initial.last) - Date.parse(initial.first)) / 86400000
+    : 0;
+  const customView = span > 1 && span <= 63;
   const [view, setView] = useState(() =>
-      window.matchMedia("(max-width: 720px)").matches
-        ? "listWeek"
-        : "timeGridWeek",
+      span === 1
+        ? "timeGridDay"
+        : customView
+          ? "rentalRange"
+          : window.matchMedia("(max-width: 720px)").matches
+            ? "listWeek"
+            : "timeGridWeek",
     ),
     [title, setTitle] = useState(""),
     [selectedDate, date] = useState("");
-  const [range, setRange] = useState<{ from: string; to: string } | null>(null),
+  const [range, setRange] = useState<{
+      from: string;
+      to: string;
+      first: string;
+      last: string;
+      page: number;
+    } | null>(null),
     [revision, tick] = useState(0);
   const [result, setResult] = useState<{
     range: typeof range;
     revision: number;
     rows: TeamEvent[];
+    projects: CalendarProject[];
+    movements: RentalMovement[];
+    rentals: CalendarPeriod["rentals"];
+    groupCount: number;
     failed: boolean;
   } | null>(null);
   const rows = result && result.range === range ? result.rows : emptyRows;
+  const movements =
+    result?.range === range && result ? result.movements : emptyMovements;
+  const projects = useMemo(() => {
+    const source = result?.projects ?? emptyProjects;
+    const names = new Map<string, number>();
+    for (const p of source) {
+      const key = p.name.toLocaleLowerCase("es");
+      names.set(key, (names.get(key) ?? 0) + 1);
+    }
+    return new Map(
+      source.map((p) => [
+        p.id,
+        names.get(p.name.toLocaleLowerCase("es")) === 1
+          ? p
+          : { ...p, name: p.name + " · " + p.id.slice(0, 8) },
+      ]),
+    );
+  }, [result?.projects]);
+  const colorGroups = useMemo(() => calendarColorGroups(result?.projects ?? emptyProjects), [result?.projects]);
+  const periodProjects = useMemo(() => {
+    const ids = new Set([...rows, ...movements].map((r) => r.project_id));
+    const entries = [...new Set([...colorGroups].filter(([id]) => ids.has(id)).map(([, group]) => group))];
+    return ids.has(null) ? [...entries, undefined] : entries;
+  }, [rows, movements, colorGroups]);
   const loading =
       !result || result.range !== range || result.revision !== revision,
     failed = !loading && result?.failed;
@@ -100,13 +171,35 @@ function Workspace({ load, save, remove }: Props) {
     [query, search] = useState(""),
     [person, choose] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [movement, setMovement] = useState<RentalMovement | null>(null);
   const refresh = useCallback(() => tick((n) => n + 1), []);
   useEffect(() => {
     if (!range) return;
     let live = true;
-    load(range.from, range.to).then(
-      (rows) => {
-        if (live) setResult({ range, revision, rows, failed: false });
+    load(range.from, range.to, {
+      first: range.first,
+      last: range.last,
+      product: initial.product?.id ?? null,
+      page: range.page,
+    }).then(
+      ({
+        events: rows,
+        projects,
+        movements,
+        rentals,
+        groupCount,
+      }) => {
+        if (live)
+          setResult({
+            range,
+            revision,
+            rows,
+            projects,
+            movements,
+            rentals,
+            groupCount,
+            failed: false,
+          });
       },
       () => {
         if (live)
@@ -114,6 +207,10 @@ function Workspace({ load, save, remove }: Props) {
             range,
             revision,
             rows: prev?.range === range ? prev.rows : [],
+            movements: prev?.range === range ? prev.movements : [],
+            rentals: prev?.range === range ? prev.rentals : [],
+            groupCount: prev?.range === range ? prev.groupCount : 0,
+            projects: prev?.projects ?? emptyProjects,
             failed: true,
           }));
       },
@@ -121,7 +218,7 @@ function Workspace({ load, save, remove }: Props) {
     return () => {
       live = false;
     };
-  }, [range, revision, load]);
+  }, [range, revision, load, initial.product?.id]);
   useEffect(() => {
     const onFocus = () => {
       if (document.visibilityState === "visible") refresh();
@@ -133,15 +230,31 @@ function Workspace({ load, save, remove }: Props) {
       window.clearInterval(timer);
     };
   }, [refresh]);
-  const onDates = useCallback((arg: DatesSetArg) => {
-    setTitle(arg.view.title);
-    date(wall(arg.view.calendar.getDate()).slice(0, 10));
-    const from = arg.start.toISOString(),
-      to = arg.end.toISOString();
-    setRange((old) =>
-      old?.from === from && old.to === to ? old : { from, to },
-    );
-  }, []);
+  const onDates = useCallback(
+    (arg: DatesSetArg) => {
+      setTitle(arg.view.title);
+      date(wall(arg.view.calendar.getDate()).slice(0, 10));
+      const from = arg.start.toISOString(),
+        to = arg.end.toISOString();
+      const first = wall(arg.view.currentStart).slice(0, 10);
+      const last = wall(new Date(arg.view.currentEnd.valueOf() - 1)).slice(
+        0,
+        10,
+      );
+      setRange((old) =>
+        old?.from === from && old.to === to
+          ? old
+          : {
+              from,
+              to,
+              first: !old && initial.first ? initial.first : first,
+              last: !old && initial.last ? initial.last : last,
+              page: old ? 1 : initial.page,
+            },
+      );
+    },
+    [initial.first, initial.last, initial.page],
+  );
   const people = useMemo(
     () =>
       Array.from(new Set(rows.map((r) => r.assignee).filter(Boolean))).sort(
@@ -156,27 +269,80 @@ function Workspace({ load, save, remove }: Props) {
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase();
     const q = fold(query.trim());
-    return rows
-      .filter(
-        (r) =>
-          active.includes(r.kind) &&
-          (!person || r.assignee === person) &&
-          (!q ||
-            fold([r.title, r.assignee, r.location, r.notes].join(" ")).includes(
-              q,
-            )),
-      )
-      .map((r) => ({
-        id: r.id,
-        title: r.title + (r.assignee ? " · " + r.assignee : ""),
-        allDay: r.all_day,
-        start: r.all_day ? wall(r.starts_at).slice(0, 10) : r.starts_at,
-        end: r.all_day ? wall(r.ends_at).slice(0, 10) : r.ends_at,
-        backgroundColor: kinds[r.kind].fill,
-        borderColor: kinds[r.kind].ink,
-        textColor: kinds[r.kind].ink,
-      }));
-  }, [active, person, query, rows]);
+    function appearance(id: string | null, kind: Kind, detail: string) {
+      const project = id ? colorGroups.get(id) : undefined;
+      const colors = projectColors(project);
+      return {
+        backgroundColor: colors.fill,
+        borderColor: colors.edge,
+        textColor: colors.ink,
+        extendedProps: {
+          kind,
+          projectName: project?.name ?? "Sin proyecto",
+          detail,
+        },
+      };
+    }
+    const manual = rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      assignee: r.assignee,
+      searchText: [r.location, r.notes].join(" "),
+      allDay: r.all_day,
+      start: r.all_day ? wall(r.starts_at).slice(0, 10) : r.starts_at,
+      end: r.all_day ? wall(r.ends_at).slice(0, 10) : r.ends_at,
+      ...appearance(r.project_id, visibleKind(r.kind), r.assignee),
+    }));
+    const automatic = movements.map((m) => ({
+      id: [m.source_id, m.kind, m.day, m.at_time].join("/"),
+      title:
+        m.kind === "evento" ? "Visita al almacén" : m.status === "in_review"
+          ? m.kind === "recogida"
+            ? "Recogida prevista"
+            : "Devolución prevista"
+          : m.kind === "recogida"
+            ? "Recogida de material"
+            : "Devolución al almacén",
+      assignee: "",
+      searchText: (m.request_id ?? m.source_id).slice(0, 8),
+      allDay: !m.at_time,
+      start: m.at_time ? m.day + "T" + m.at_time : m.day,
+      editable: false,
+      sourceHref: m.request_id
+        ? "/admin/solicitudes/" + m.request_id
+        : undefined,
+      rentalDay: m.day,
+      classNames: m.status === "in_review" ? ["cal-forecast"] : [],
+      ...appearance(
+        m.project_id,
+        m.kind,
+        m.kind === "evento" ? "Cita confirmada" : m.status_label +
+          " · " +
+          m.units +
+          (m.units === 1 ? " unidad" : " unidades"),
+      ),
+    }));
+    return [...manual, ...automatic].filter(
+      (e) =>
+        active.includes(e.extendedProps.kind) &&
+        (!person || e.assignee === person) &&
+        (!q ||
+          fold(
+            [
+              e.title,
+              kinds[e.extendedProps.kind].name,
+              e.extendedProps.projectName,
+              e.extendedProps.detail,
+              e.searchText,
+            ].join(" "),
+          ).includes(q)),
+    );
+  }, [active, person, query, rows, movements, colorGroups]);
+  const showDayRentals = (day: string) => {
+    setView("timeGridDay");
+    calendar.current?.getApi().changeView("timeGridDay", day);
+    document.getElementById("reservas")?.focus();
+  };
   const openNew = () => {
     const now = wall(new Date()),
       first = selectedDate || now.slice(0, 10);
@@ -213,9 +379,6 @@ function Workspace({ load, save, remove }: Props) {
     <section className="team-calendar" aria-labelledby="team-calendar-title">
       <div className="cal-top">
         <div>
-          <Link className="cal-context" href="/admin/alquileres">
-            Agenda de alquileres ↗
-          </Link>
           <h1 id="team-calendar-title">Calendario del equipo</h1>
         </div>
         <button className="cal-primary" onClick={openNew}>
@@ -255,7 +418,9 @@ function Workspace({ load, save, remove }: Props) {
               }}
             >
               {!view && <option value="">Vista</option>}
-              {Object.entries(views).map(([v, label]) => (
+              {Object.entries(
+                customView ? { ...views, rentalRange: "Intervalo" } : views,
+              ).map(([v, label]) => (
                 <option key={v} value={v}>
                   {label}
                 </option>
@@ -283,7 +448,7 @@ function Workspace({ load, save, remove }: Props) {
                 type="search"
                 value={query}
                 onChange={(e) => search(e.target.value)}
-                placeholder="Nombre, persona o lugar"
+                placeholder="Proyecto, nombre, persona o lugar"
               />
             </label>
             <label>
@@ -308,8 +473,22 @@ function Workspace({ load, save, remove }: Props) {
                 }}
               />
             </label>
-            <div className="cal-types">
-              {types.map((k) => (
+            {range && (
+              <RentalFilters
+                key={[range.first, range.last].join("/")}
+                first={range.first}
+                last={range.last}
+                product={initial.product}
+                load={productOptions}
+              />
+            )}
+          </div>
+        )}
+        <div className="cal-legend">
+          <div className="cal-types" role="group" aria-label="Tipos de cita">
+            {types.map((k) => {
+              const Icon = typeIcons[k];
+              return (
                 <button
                   key={k}
                   aria-pressed={active.includes(k)}
@@ -321,13 +500,45 @@ function Workspace({ load, save, remove }: Props) {
                     )
                   }
                 >
-                  <i style={{ background: kinds[k].ink }} />
-                  {kinds[k].plural}
+                  <Icon aria-hidden="true" size={16} />
+                  {kinds[k].legend}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
+          {initial.product && (
+            <div className="cal-product-scope">
+              <span className="piece-name" title={initial.product.name}>Pieza de alquiler · {initial.product.name}</span>{" "}
+              <a
+                href={
+                  "/admin/calendario?" +
+                  new URLSearchParams({
+                    desde: range?.first ?? initial.first,
+                    hasta: range?.last ?? initial.last,
+                  })
+                }
+              >
+                Ver todas las piezas
+              </a>
+            </div>
+          )}
+          {periodProjects.length > 0 && (
+            <ul
+              className="cal-project-legend"
+              aria-label="Colores de los proyectos del periodo"
+            >
+              {periodProjects.map((p) => (
+                <li key={p?.id ?? "none"}>
+                  <i
+                    aria-hidden="true"
+                    style={{ backgroundColor: projectColors(p).edge }}
+                  />
+                  {p?.name ?? "Sin proyecto"}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <div className="cal-status" role="status">
           {failed ? (
             <>
@@ -345,12 +556,64 @@ function Workspace({ load, save, remove }: Props) {
             <FullCalendar
               ref={calendar}
               plugins={plugins}
-              locale={es}
+              locales={allLocales}
+              locale={language === "zh" ? "zh-cn" : language}
+              direction={language === "ar" ? "rtl" : "ltr"}
               timeZone={zone}
               firstDay={1}
               initialView={view}
+              initialDate={initial.first || undefined}
+              views={
+                customView
+                  ? {
+                      rentalRange: {
+                        type: "list",
+                        duration: { days: span },
+                        dateAlignment: "day",
+                      },
+                    }
+                  : undefined
+              }
               headerToolbar={false}
               events={events}
+              eventDisplay="block"
+              eventContent={({ event, timeText, view: currentView }) => {
+                const { kind, projectName, detail } = event.extendedProps as {
+                  kind: Kind;
+                  projectName: string;
+                  detail: string;
+                };
+                const Icon = typeIcons[kind];
+                const clock = !["listWeek", "rentalRange"].includes(currentView.type) && timeText;
+                const label = [
+                  kinds[kind].name,
+                  event.title,
+                  projectName,
+                  detail,
+                  clock,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div
+                    className="cal-event-copy"
+                    data-kind={kind}
+                    title={label}
+                    style={{ color: event.textColor }}
+                  >
+                    <span className="cal-event-heading">
+                      <Icon size={14} aria-hidden="true" />
+                      <strong>{clock && <>{clock} · </>}{event.title}</strong>
+                    </span>
+                    <span className="cal-event-project">{projectName}</span>
+                    <span className="cal-event-details">
+                      {[kinds[kind].name, detail]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                );
+              }}
               datesSet={onDates}
               height={view.startsWith("timeGrid") ? "min(72vh,850px)" : "auto"}
               scrollTime="08:00:00"
@@ -368,6 +631,7 @@ function Workspace({ load, save, remove }: Props) {
               slotDuration="00:30"
               slotLabelInterval="02:00"
               stickyHeaderDates={false}
+              displayEventTime
               displayEventEnd
               longPressDelay={420}
               navLinkDayClick={(d) => {
@@ -389,6 +653,21 @@ function Workspace({ load, save, remove }: Props) {
                 info.view.calendar.unselect();
               }}
               eventClick={(info) => {
+                const selected = movements.find(m => [m.source_id, m.kind, m.day, m.at_time].join("/") === info.event.id);
+                if (selected && selected.kind !== "evento") {
+                  setMovement(selected);
+                  return;
+                }
+                if (info.event.extendedProps.sourceHref) {
+                  router.push(info.event.extendedProps.sourceHref);
+                  return;
+                }
+                const day =
+                  info.event.extendedProps.rentalDay;
+                if (day) {
+                  showDayRentals(day);
+                  return;
+                }
                 const row = rows.find((r) => r.id === info.event.id);
                 if (row) setDraft(edit(row));
               }}
@@ -407,10 +686,25 @@ function Workspace({ load, save, remove }: Props) {
           </span>
         </div>
       </div>
+      {movement && <MovementTimeEditor movement={movement} close={() => setMovement(null)} refresh={refresh} />}
+      {range && (
+        <CalendarRentals
+          first={range.first}
+          last={range.last}
+          page={range.page}
+          product={initial.product}
+          groups={result?.range === range ? result.rentals : []}
+          count={result?.range === range ? result.groupCount : 0}
+          loading={loading}
+          failed={!!failed}
+          onPage={(page) => setRange((old) => old && { ...old, page })}
+        />
+      )}
       {draft && (
         <CalendarEditor
           initial={draft}
           people={people}
+          projects={Array.from(projects.values())}
           conflict={(d) =>
             !!d.assignee.trim() &&
             rows.some(

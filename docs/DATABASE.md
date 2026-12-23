@@ -19,8 +19,12 @@ Las tablas funcionales principales tienen UUID, fechas y claves foráneas. Las r
 
 `save_product` actualiza ficha, imágenes, categorías, atributos e inventario en una transacción. Comprueba la versión de la ficha para detectar ediciones concurrentes. `import_catalog_product` se ejecuta con el rol privado de importación y utiliza una clave estable para reintentos.
 
+El catálogo agrupa los atributos históricos de estilo y época bajo «Estilo / Época». La migración conserva sus asociaciones de origen y los enlaces existentes siguen funcionando. Cada ficha admite varios valores de «Género cinematográfico». Las opciones públicas se obtienen de piezas publicadas. Al seleccionar varios valores de un grupo basta con que coincida uno, y al combinar grupos debe haber coincidencia en cada uno.
+
 `submit_request` valida el usuario, serializa sus envíos, limita su frecuencia y registra objetivo de notificación y líneas en la misma transacción. `confirm_reservation` y `add_inventory_block` bloquean las filas de existencias antes de calcular el pico de ocupación.
 
 ## Tipos
+
+El personal confirma un presupuesto aceptado mediante `book_request`. Para una reserva manual usa `book_manual` con un identificador estable de reintento. El navegador carece de permiso de ejecución sobre la función interna `confirm_reservation`. PostgreSQL comprueba el rol y el nivel de autenticación AAL2 en las operaciones del equipo. Las cuentas de cliente conservan el acceso a sus propios expedientes.
 
 `pnpm db:model` aplica las migraciones en un PostgreSQL temporal y genera `src/types/database.ts` a partir del esquema efectivo. Con Supabase local arrancado, `pnpm db:types` emite además los tipos completos de PostgREST mediante la CLI. Repite la generación al modificar SQL.

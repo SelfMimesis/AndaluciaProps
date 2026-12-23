@@ -42,7 +42,7 @@ Si el puerto 3000 ya está ocupado, puedes elegir otro con `pnpm dev --hostname 
 | [Ejemplo de búsqueda por SKU](http://127.0.0.1:3000/catalogo?q=BUTACA-0003) | Encontrar el sillón victoriano de la muestra |
 | [Mi selección](http://127.0.0.1:3000/seleccion) | Ver fotografías, modificar cantidades, indicar fechas y preparar los datos de producción |
 | [Nosotros](http://127.0.0.1:3000/nosotros) | Conocer a Sergio, Nuria y Vanesa y consultar los servicios de alquiler, ambientación y construcción |
-| [Proyectos](http://127.0.0.1:3000/portfolio) | Explorar seis escenas del archivo original y ampliar sus fotografías. Con Supabase aparecen también los proyectos publicados |
+| [Proyectos dentro de Nosotros](http://127.0.0.1:3000/nosotros#proyectos) | Recorrer seis escenas del archivo original y ampliar sus fotografías. Con Supabase aparecen también los proyectos publicados |
 | [Contacto](http://127.0.0.1:3000/contacto) | Llamar al equipo, escribir con un dossier, pedir cita para visitar el almacén en Utrera y abrir la ruta en Google Maps |
 | [Novedades](http://127.0.0.1:3000/novedades) | Leer las noticias publicadas por el equipo |
 | [Mi cuenta](http://127.0.0.1:3000/cuenta) | Seguir solicitudes, responder presupuestos y hablar con el almacén |
@@ -56,13 +56,13 @@ Si el puerto 3000 ya está ocupado, puedes elegir otro con `pnpm dev --hostname 
 4. Recarga la página. La selección sigue en ese navegador. También puedes cambiar cantidades o quitar una pieza.
 5. Crea tu cuenta con correo y contraseña, verifica el código recibido y pulsa **Enviar solicitud**. Se abrirá su conversación y el almacén podrá revisarla en el panel. Las existencias solo se comprometen al confirmar una reserva.
 
-La muestra contiene **ocho productos reales, cuatro familias, seis subcategorías y trece fotografías**. Ocho fotografías corresponden a productos, cuatro a categorías y una al portfolio. Las fichas conservan su nombre, SKU y enlace original. En el calendario, **Disponible** indica que hay suficientes unidades para ese día y **Sin disponibilidad** aparece cuando faltan unidades. **Por confirmar** permite solicitar fechas mientras el almacén verifica el recuento. Cada pieza conserva sus fechas. Para alquilar la misma pieza en dos periodos, añádela una vez por periodo.
+La muestra contiene **ocho productos reales, cuatro familias, seis subcategorías y trece fotografías**. Ocho fotografías corresponden a productos, cuatro a categorías y una al portfolio. Las fichas conservan su nombre, SKU y enlace original. En el calendario, **Disponible** permite solicitar una pieza en fechas libres. Con un recuento verificado se comprueban también las cantidades. **Sin disponibilidad** indica que no caben las unidades o hay un bloqueo. **Por confirmar** permite consultar cantidades múltiples pendientes de recuento. Cada pieza conserva sus fechas. Para alquilar la misma pieza en dos periodos, añádela una vez por periodo.
 
 ### Cómo funcionan las páginas del equipo, proyectos y contacto
 
 En **Nosotros**, «Conoce al equipo» lleva a los tres retratos y sus biografías. El apartado de servicios enlaza el alquiler con el catálogo y la construcción a medida con ejemplos del archivo.
 
-En **Proyectos**, pulsa una fotografía para verla completa. Puedes pasar de escena con los botones del visor o las flechas del teclado y cerrar con la cruz o con Escape. Los pies describen el contenido visible de cada imagen. Cuando el equipo publique un proyecto en Supabase, aparecerá con su título, texto y portada por encima del archivo.
+En **Nosotros**, «Ver nuestros proyectos» lleva al archivo. Desliza el carrusel o usa sus flechas para recorrer las escenas. Pulsa una fotografía para verla completa y ciérrala con la cruz o con Escape. Los proyectos publicados desde el panel aparecen con su título, texto y portada encima del archivo.
 
 En **Contacto**, «Pedir cita en la web» crea una solicitud de visita en la cuenta. El equipo acepta la cita y acuerda la hora en la conversación. El teléfono y el correo siguen disponibles para consultas directas. «Cómo llegar» abre Google Maps en el punto del almacén.
 
@@ -70,19 +70,23 @@ En **Panel → Datos de la empresa** puedes cambiar correo, teléfono, direcció
 
 ## 3. Cómo se elige el catálogo
 
-**Vista previa sin servicios.** Sin configuración de Supabase, el servidor lee `data/sample.json` y sirve los archivos de `public/sample`. Puedes navegar, buscar por nombre o referencia, filtrar por categoría, ampliar fotografías y conservar la selección. El acceso privado explica la dependencia que falta.
+**Vista previa sin servicios.** El servidor lee `data/sample.json` y muestra las fotos de las fichas desde `data/sample-media`. Las imágenes editoriales de la muestra están en `public/sample`. Puedes buscar por nombre o referencia, filtrar por categoría, ampliar fotografías y conservar la selección.
 
 **Modo conectado.** Cuando fijas la URL y la clave pública de Supabase, las fichas, categorías, facetas y solicitudes proceden de PostgreSQL. Una base recién creada muestra un catálogo vacío hasta importar o crear y publicar piezas. Una caída del servicio genera un estado de error. Los ID de la muestra corresponden a WooCommerce y las fichas conectadas utilizan UUID. Si el catálogo conectado contiene la pieza importada, al enviar se resuelve su referencia antigua y se conserva la selección anterior. Si falta una pieza, revisa la selección.
 
 En **Catálogo**, puedes buscar una referencia, abrir una categoría o combinar colores, materiales, estilos y etiquetas. Dos colores amplían la búsqueda a cualquiera de ellos. Al añadir un material o una etiqueta, la pieza debe cumplir también ese criterio. Cada filtro activo se puede quitar por separado. La URL conserva la búsqueda, la ordenación y las fechas para compartirla con producción.
 
-En móvil, **Filtros** abre las opciones junto al listado. **Disponibilidad** muestra las piezas con al menos una unidad verificada durante todo el periodo elegido. Las fechas pasan al calendario de la ficha y al botón **+**. El almacén puede incorporar colores, materiales y etiquetas en **Productos → Editar producto**. Las opciones públicas proceden de las fichas publicadas.
+En móvil, **Filtros** abre las opciones junto al listado. **Disponibilidad** muestra las piezas disponibles durante todo el periodo elegido. Las fechas pasan al calendario de la ficha y al botón **+**. El almacén puede incorporar colores, materiales y etiquetas en **Productos → Editar producto**. Las opciones públicas proceden de las fichas publicadas.
 
 La búsqueda conectada normaliza tildes y mayúsculas, prioriza la referencia exacta y emplea índices de texto completo y trigramas. Los precios y las notas del almacén son privados.
 
 ### Tipografía de los encabezados
 
-Los encabezados usan Instrument Serif en redonda. Los controles y el texto de lectura usan Manrope. Ambas fuentes se sirven desde la aplicación.
+Los encabezados de la web usan Utrera Serif Regular. El logotipo usa Junicode. La maqueta prueba MD UI para lectura y controles, MD UI XS para textos pequeños y MD UI XL para la entradilla y el menú móvil.
+
+Next.js carga las fuentes estáticas Regular e Italic de [Utrera Serif](Utrera-Serif/README.md) desde `Utrera-Serif/woff2/`. Ambas corresponden al peso 400 y tamaño óptico 48 del espécimen. [Licencia OFL](Utrera-Serif/licenses/OFL.txt)
+
+Para probar MD UI en Windows, ejecuta `scripts/local/install-md-ui.ps1 -ArchivePath "ruta\Mass-Driver Trial Fonts.zip"` en PowerShell y vuelve a abrir el almacén. El instalador conserva los OTF originales de las tres variantes en `public/fonts/md-ui/`. Las instalaciones sin este paquete utilizan Manrope.
 
 ## 4. Activar Supabase y entrar en administración
 
@@ -101,14 +105,15 @@ on conflict (id) do update set role = excluded.role;
 
 5. Abre [el acceso del equipo](http://127.0.0.1:3000/acceso?panel=1), introduce el correo y la contraseña de esa cuenta y entra en **Productos**. El trabajo diario se hace desde el panel.
 
-La clave `SUPABASE_SERVICE_ROLE_KEY` se utiliza en procesos privados de importación y entrega de correo. Las acciones del editor utilizan la sesión del miembro del equipo y sus permisos. Mantén todos los secretos fuera de Git.
+El panel también pide el segundo factor de la cuenta del equipo. Las acciones del editor utilizan la sesión verificada. El importador, el trabajador de correo y la carga de fotografías usan credenciales separadas. [Acceso y operaciones en Windows](docs/ALMACEN_LOCAL.md)
 
 ### Variables del entorno
 
 | Variable | Uso |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Conectar la aplicación al proyecto elegido |
-| `SUPABASE_SERVICE_ROLE_KEY` | Importar y procesar la cola de avisos desde el servidor |
+| `SUPABASE_SERVICE_ROLE_KEY` | Proceso privado de importación |
+| `MAIL_WORKER_TOKEN`, `CATALOG_UPLOAD_TOKEN` | Credenciales privadas de los roles limitados de correo y carga en Supabase Storage, respectivamente |
 | `NEXT_PUBLIC_SITE_URL` | Origen de URL canónicas, sitemap y metadatos. Por defecto, localhost |
 | `ENABLE_INDEXING` | Mantén `false` en desarrollo y staging. Requiere aprobación del sitio definitivo para cambiarlo |
 | `WC_CONSUMER_KEY`, `WC_CONSUMER_SECRET` | Opcionales. Solo lectura autorizada de la API original |
@@ -142,23 +147,22 @@ En la lista de productos puedes seleccionar filas de una página y cambiar su es
 | Enviar solicitud | El cliente prepara piezas y fechas, inicia sesión y pulsa **Enviar solicitud**. Puede solicitar transporte |
 | Revisar | En **Solicitudes**, el almacén abre el expediente, comprueba las unidades disponibles por pieza, responde en la conversación y acepta o rechaza |
 | Presupuestar | Tras aceptar la solicitud, introduce el precio por unidad para **todo el periodo**, el transporte, el impuesto y la validez. Los precios desconocidos se completan en ese momento |
-| Responder al presupuesto | El cliente entra en **Mi cuenta**, revisa los importes y acepta o rechaza. Ambas partes pueden imprimir la versión emitida o guardarla en PDF desde el navegador |
-| Confirmar reserva | El almacén pulsa **Confirmar reserva y comprobar stock**. PostgreSQL bloquea las filas de inventario y comprueba todas las unidades. Si alguna falla se conserva la solicitud y se informa del conflicto |
-| Entregar y devolver | En el expediente, pulsa **Registrar entrega** y después **Registrar devolución**. La **Agenda de alquileres** permite consultar días, intervalos y piezas. También se abre desde la ficha del prop |
+| Consultar el presupuesto | El cliente puede imprimirlo desde **Mi cuenta** y acordar las condiciones en privado. Las fechas ya están reservadas desde que el almacén pulsó **Aceptar solicitud** |
+| Entregar y devolver | En el expediente, pulsa **Registrar entrega** y después **Registrar devolución**. El **Calendario del equipo** permite consultar días, intervalos y piezas. También se abre desde la ficha del prop |
 
 **Chat privado.** Cada solicitud y cada cita tienen su propia conversación. Los mensajes aparecen en la cuenta del cliente y en el panel, se actualizan con la página abierta y se conservan al salir. La lista de solicitudes muestra el último mensaje.
 
 Los presupuestos anteriores conservan el descuento con el que se emitieron. Los códigos están desactivados para las nuevas solicitudes y presupuestos.
 
-**Existencias.** Las ocho fichas de la muestra se importaron con cantidad desconocida. Para activar sus fechas disponibles, abre la pieza en **Productos → Datos internos del almacén**, indica las unidades físicas, marca **Existencias verificadas para el calendario público** y guarda. Una cantidad verificada de cero muestra todos los días sin disponibilidad. Desmarca la casilla para volver a mostrar «Por confirmar» durante un recuento.
+**Existencias.** Las ocho fichas de la muestra se importaron con cantidad desconocida. Se ofrecen por defecto en fechas libres para solicitar una unidad. Para publicar la disponibilidad de varias unidades, abre **Productos → Datos internos del almacén**, introduce el recuento y marca **Existencias verificadas para el calendario público**. Una cantidad registrada de cero impide ofrecer la pieza.
 
 ### Verificación y avisos opcionales
 
-La selección anónima se guarda en el navegador. Para enviarla, el cliente verifica su correo mediante Supabase Auth. Las plantillas locales muestran el código que debe introducir. En el entorno de Windows, abre la [bandeja local](http://127.0.0.1:55485). Con Docker usa la dirección de pruebas que muestre `supabase status`. En un proyecto alojado, configura las plantillas de confirmación y acceso para incluir el código `{{ .Token }}`.
+La selección anónima se guarda en el navegador. Para enviarla, el cliente verifica su correo mediante Supabase Auth. Las plantillas locales muestran el código que debe introducir. En el entorno de Windows, abre la [bandeja local](http://127.0.0.1:45485). Con Docker usa la dirección de pruebas que muestre `supabase status`. En un proyecto alojado, configura las plantillas de confirmación y acceso para incluir el código `{{ .Token }}`.
 
-La solicitud y sus artículos se guardan juntos. Si falla la conexión durante el envío, repetir la misma solicitud conserva su identificador. En **Mi cuenta** y **Panel → Solicitudes**, cada proyecto reúne sus expedientes. **Agenda de alquileres** agrupa las reservas por proyecto y muestra los periodos de las piezas que coinciden con el filtro. Dos clientes pueden usar el mismo nombre de proyecto en cuentas independientes. El sistema deja dos avisos en cola, uno para el cliente y otro para el almacén.
+La solicitud y sus artículos se guardan juntos. Si falla la conexión durante el envío, repetir la misma solicitud conserva su identificador. En **Mi cuenta** y **Panel → Solicitudes**, cada proyecto reúne sus expedientes. En el **Calendario del equipo**, **Reservas del periodo** agrupa las reservas por proyecto y muestra las piezas que coinciden con el filtro. Dos clientes pueden usar el mismo nombre de proyecto en cuentas independientes. El sistema deja dos avisos en cola, uno para el cliente y otro para el almacén.
 
-Con un remitente verificado en Resend y las tres variables configuradas, `pnpm mail:deliver` procesa hasta 25 avisos pendientes. **Este comando envía correos reales.** Durante las pruebas usa destinatarios y credenciales del entorno de pruebas. La automatización periódica del trabajador forma parte de la configuración del entorno definitivo. Un envío de correo fallido conserva la solicitud recibida.
+El almacén local entrega los avisos a Mailpit. En un entorno con Resend, el trabajador usa `MAIL_WORKER_TOKEN`, la conexión pública de Supabase y un remitente verificado. `pnpm mail:deliver` procesa hasta 25 avisos por ejecución y envía correo real. Si falla la entrega, la solicitud queda guardada.
 
 El modelo incluye presupuestos y reservas y la función transaccional de confirmación. Recogida y devolución cuentan como días ocupados. La base compara el stock con el **máximo de unidades ocupadas a la vez** e incluye los bloqueos y márgenes logísticos. Puedes comprobar dos intentos de reserva simultáneos en una instancia local de pruebas con `pnpm test:concurrency`. Requiere `TEST_STAFF_ACCESS_TOKEN` de una sesión de empleado y deja una pieza de prueba en borrador para auditar el resultado. El [flujo de alquiler](docs/RENTAL_WORKFLOW.md) detalla los estados y las reglas de ocupación.
 
@@ -176,7 +180,7 @@ La [guía de migración](docs/MIGRATION.md) explica las fuentes, las opciones de
 
 Los comandos operan sobre el directorio de migración activo. `catalog:sample` y `catalog:discover` generan listas distintas. Para experimentar con otra fuente, apunta `MIGRATION_DIR` a una carpeta nueva y conserva la evidencia previa. La importación necesita un Supabase de destino. Las operaciones completas usan una confirmación expresa del operador. En esta entrega la extracción fue acotada.
 
-**Dónde mirar el resultado.** `data/migration/sample-report.json` y `sample-image-manifest.json` son la evidencia de la muestra. El informe de trabajo `data/migration/migration-report.json` cuenta descargas, duplicados, faltantes, bytes e importaciones. Los originales están en `data/images` fuera de Git. Las copias web de la pequeña muestra están en `public/sample`.
+**Dónde mirar el resultado.** `data/migration/sample-report.json` y `sample-image-manifest.json` son la evidencia de la muestra. El informe de trabajo `data/migration/migration-report.json` cuenta descargas, duplicados, faltantes, bytes e importaciones. Los originales están en `data/images` fuera de Git y las fotos de muestra de los productos en `data/sample-media`.
 
 ## 8. Organización del proyecto
 

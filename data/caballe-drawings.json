@@ -1,0 +1,64 @@
+{
+  "plates": {
+    "plaza-catalunya": {
+      "src": "/editorial/caballe/plaza-catalunya.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "teatro": {
+      "src": "/editorial/caballe/teatro.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "piso-nuevo": {
+      "src": "/editorial/caballe/piso-nuevo.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "walkure-plataforma": {
+      "src": "/editorial/caballe/walkure-plataforma.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "walkure-montserrat": {
+      "src": "/editorial/caballe/walkure-montserrat.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "walkure-presentacion": {
+      "src": "/editorial/caballe/walkure-presentacion.webp",
+      "width": 1920,
+      "height": 1357
+    },
+    "walkure-ensayo": {
+      "src": "/editorial/caballe/walkure-ensayo.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "la-boheme": {
+      "src": "/editorial/caballe/la-boheme.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "bambalinas": {
+      "src": "/editorial/caballe/bambalinas.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "chocolateria": {
+      "src": "/editorial/caballe/chocolateria.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "taller-costura": {
+      "src": "/editorial/caballe/taller-costura.webp",
+      "width": 1920,
+      "height": 1080
+    },
+    "camerino": {
+      "src": "/editorial/caballe/camerino.webp",
+      "width": 1920,
+      "height": 1080
+    }
+  }
+}

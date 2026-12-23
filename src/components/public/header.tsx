@@ -1,6 +1,7 @@
 "use client";
+import { ActivityBadge } from "@/features/rental/activity";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
   useState,
@@ -8,26 +9,18 @@ import {
   useEffect,
   useLayoutEffect,
 } from "react";
-import { gsap } from "gsap";
 import {
   Search,
+  X,
   ShoppingBag,
   ChevronDown,
-  Menu,
   UserRound,
-  X,
 } from "lucide-react";
 import { useCart } from "@/features/cart/store";
 import { MobileNavigation } from "./mobile-navigation";
 import { HeaderBotijo } from "./header-botijo";
-export function Wordmark() {
-  return (
-    <span className="wordmark">
-      andalucía<span className="wordmark-props">props</span>
-      <i>.</i>
-    </span>
-  );
-}
+import { Wordmark } from "./wordmark";
+import { LanguageSelect } from "@/features/i18n/language-select";
 export function Header({
   categories,
   instagram,
@@ -36,59 +29,107 @@ export function Header({
   instagram: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  function preparePage(event: React.SyntheticEvent<HTMLAnchorElement>) {
+    const path = event.currentTarget.pathname;
+    const connection = (navigator as Navigator & { connection?: { saveData: boolean } }).connection;
+    if (path !== pathname && !connection?.saveData) router.prefetch(path);
+  }
   const [open, set] = useState<
     "menu" | "closing-menu" | "search" | "catalog" | null
   >(null);
   const menuVisible = open === "menu" || open === "closing-menu";
   const menuButton = useRef<HTMLButtonElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (open === "search") {
+      searchInput.current?.form?.reset();
+      searchInput.current?.focus({ preventScroll: true });
+    }
+  }, [open]);
+  const categoryRow = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = categoryRow.current;
+    if (!row) return;
+    const links = Array.from(row.querySelectorAll("a"));
+    function fit() {
+      if (!row) return;
+      const gap = parseFloat(getComputedStyle(row).columnGap);
+      const available = row.getBoundingClientRect().width;
+      const widths = links.map(link => link.getBoundingClientRect().width);
+      let used = 0;
+      links.forEach((link, index) => {
+        used += widths[index] + (index ? gap : 0);
+        link.toggleAttribute("data-outside-row", index > 0 && used > available);
+      });
+    }
+    fit();
+    const resize = new ResizeObserver(fit);
+    resize.observe(row);
+    links.forEach(link => resize.observe(link));
+    return () => resize.disconnect();
+  }, [open, categories]);
+  const restoreMenuFocus = useRef(false);
+  const menuScrollY = useRef(0);
   const finishClosing = useCallback(() => {
+    restoreMenuFocus.current = true;
     set(null);
-    menuButton.current?.focus({ preventScroll: true });
   }, []);
+  useLayoutEffect(() => {
+    if (!menuVisible && restoreMenuFocus.current) {
+      restoreMenuFocus.current = false;
+      window.scrollTo({ top: menuScrollY.current, behavior: "instant" });
+      menuButton.current?.focus({ preventScroll: true });
+    }
+  }, [menuVisible]);
   const ref = useRef<HTMLElement>(null);
+  const [overFooter, setOverFooter] = useState(false);
   const { cart } = useCart();
   useLayoutEffect(() => {
     const header = ref.current;
-    const hero = document.querySelector<HTMLElement>("main .hero");
-    if (pathname !== "/" || !header || !hero) return;
+    const footer = document.getElementById("pie-de-pagina");
+    if (!header || !footer) return;
 
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const tint = gsap.fromTo(
-      header,
-      {
-        "--nav-tint": "rgba(15,29,23,0.83)",
-        "--nav-blur": "16px",
-        "--nav-sheen": 0.06,
-      },
-      {
-        "--nav-tint": getComputedStyle(header)
-          .getPropertyValue("--green")
-          .trim(),
-        "--nav-blur": "0px",
-        "--nav-sheen": 0,
-        ease: "sine.inOut",
-        paused: true,
-      },
-    );
-    const update = () => {
-      const bounds = hero.getBoundingClientRect();
-      const distance = Math.max(1, bounds.height - header.offsetHeight);
-      const progress = gsap.utils.clamp(0, 1, -bounds.top / distance);
-      tint.progress(reduced.matches ? Number(progress >= 1) : progress);
-      header.toggleAttribute("data-solid", progress >= 1);
+    let contact: IntersectionObserver;
+    const measureBar = () => {
+      const height = header.getBoundingClientRect().height;
+      footer.style.setProperty(
+        "--bar-height",
+        height + "px",
+      );
+      // Observe contact with the bar, including rounding at fractional zoom.
+      contact?.disconnect();
+      const inset = Math.max(0, document.documentElement.clientHeight - height - 2);
+      contact = new IntersectionObserver(([entry]) => {
+        const joined = entry.isIntersecting;
+        header.toggleAttribute("data-over-footer", joined);
+        setOverFooter(joined);
+        if (joined) set((current) => (current === "catalog" ? null : current));
+      }, { rootMargin: `0px 0px -${inset}px 0px` });
+      contact.observe(footer);
     };
-    update();
-    const resize = new ResizeObserver(update);
-    resize.observe(hero);
+    measureBar();
+    const resize = new ResizeObserver(measureBar);
     resize.observe(header);
-    window.addEventListener("scroll", update, { passive: true });
-    reduced.addEventListener("change", update);
+    window.addEventListener("resize", measureBar);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const gap = entry.boundingClientRect.top - header.offsetHeight;
+        const blend = entry.isIntersecting ? Math.max(0, Math.min(1, 1 - gap / 160)) : 0;
+        header.style.setProperty("--bar-merge", String(blend));
+      },
+      { threshold: Array.from({ length: 101 }, (_, i) => i / 100), rootMargin: "0px 0px 1px" },
+    );
+    observer.observe(footer);
     return () => {
-      window.removeEventListener("scroll", update);
-      reduced.removeEventListener("change", update);
+      window.removeEventListener("resize", measureBar);
+      contact.disconnect();
+      observer.disconnect();
       resize.disconnect();
-      tint.revert();
-      header.removeAttribute("data-solid");
+      footer.style.removeProperty("--bar-height");
+      header.removeAttribute("data-over-footer");
+      header.style.removeProperty("--bar-merge");
     };
   }, [pathname]);
   useEffect(() => {
@@ -96,12 +137,15 @@ export function Header({
       if (!ref.current?.contains(e.target as Node)) set(null);
     }
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape")
+      if (e.key === "Escape") {
+        if (searchButton.current?.getAttribute("aria-expanded") === "true")
+          searchButton.current.focus({ preventScroll: true });
         set((current) =>
           current === "menu" || current === "closing-menu"
             ? "closing-menu"
             : null,
         );
+      }
     }
     const mobile = matchMedia("(max-width: 960px)");
     const reset = () => set(null);
@@ -121,9 +165,17 @@ export function Header({
       className="header-brand"
       aria-label="andalucíaprops. Inicio"
       href="/"
+      onMouseEnter={preparePage}
+      onFocus={preparePage}
       onClick={() => set(null)}
+      onNavigate={(event) => {
+        if (pathname === "/" && !location.search && !location.hash) {
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
+      }}
     >
-      <HeaderBotijo />
+      <HeaderBotijo overFooter={overFooter} />
       <Wordmark />
     </Link>
   );
@@ -150,103 +202,116 @@ export function Header({
     >
       <div className="mainnav">
         {brand}
-        <nav aria-label="Principal">
+        <nav className="primary-nav" aria-label="Principal" data-menu-ink>
           <button
             aria-expanded={open === "catalog"}
             onClick={() => set(open === "catalog" ? null : "catalog")}
           >
-            Catálogo <ChevronDown size={14} />
+            <span data-ink-label>Catálogo</span> <ChevronDown size={14} />
           </button>
           <Link
             href="/nosotros"
+            onMouseEnter={preparePage}
+            onFocus={preparePage}
             aria-current={pathname === "/nosotros" ? "page" : undefined}
             onClick={() => set(null)}
           >
-            Nosotros
-          </Link>
-          <Link
-            href="/portfolio"
-            aria-current={pathname === "/portfolio" ? "page" : undefined}
-            onClick={() => set(null)}
-          >
-            Proyectos
+            <span data-ink-label>Nosotros</span>
           </Link>
           <Link
             href="/contacto"
+            onMouseEnter={preparePage}
+            onFocus={preparePage}
             aria-current={pathname === "/contacto" ? "page" : undefined}
             onClick={() => set(null)}
           >
-            Contacto
+            <span data-ink-label>Contacto</span>
           </Link>
         </nav>
         <div className="navtools">
+          <LanguageSelect onOpen={() => set(null)} />
           <Link
             href="/cuenta"
             className="icon desktop-tool"
             aria-label="Mi cuenta y solicitudes"
+            aria-describedby="account-activity"
             onClick={() => set(null)}
           >
             <UserRound size={19} />
+            <ActivityBadge id="account-activity" />
           </Link>
           <button
             className="icon desktop-tool"
+            ref={searchButton}
+            aria-controls="header-search-panel"
             aria-label="Buscar en el catálogo"
             aria-expanded={open === "search"}
             onClick={() => set(open === "search" ? null : "search")}
           >
-            <Search size={21} />
+            {open === "search" ? <X size={21} /> : <Search size={21} />}
           </button>
           {bag}
-          <button
-            ref={menuButton}
-            className="mobile-menu icon"
-            aria-label={menuVisible ? "Cerrar menú" : "Abrir navegación"}
-            aria-controls={menuVisible ? "mobile-navigation" : undefined}
-            aria-expanded={menuVisible}
-            onClick={() => set(menuVisible ? "closing-menu" : "menu")}
-          >
-            {menuVisible ? (
-              <X size={24} />
-            ) : (
-              <Menu size={24} aria-hidden="true" />
-            )}
-          </button>
         </div>
+        <button
+          ref={menuButton}
+          type="button"
+          className="mobile-menu"
+          aria-describedby="menu-activity"
+          aria-label={menuVisible ? "Cerrar menú principal" : "Abrir navegación"}
+          aria-controls={menuVisible ? "mobile-navigation" : undefined}
+          aria-expanded={open === "menu"}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            if (!menuVisible) menuScrollY.current = window.scrollY;
+            set(menuVisible ? "closing-menu" : "menu");
+          }}
+        >
+          <span aria-hidden="true"><i /><i /><i /></span>
+          {!menuVisible && <ActivityBadge id="menu-activity" compact />}
+        </button>
+        {menuVisible && (
+          <MobileNavigation
+            closing={open === "closing-menu"}
+            onClosed={finishClosing}
+            pathname={pathname}
+            instagram={instagram}
+            onClose={() => set(null)}
+          />
+        )}
       </div>
-      {menuVisible && (
-        <MobileNavigation
-          closing={open === "closing-menu"}
-          onClosed={finishClosing}
-          pathname={pathname}
-          instagram={instagram}
-          onClose={() => set(null)}
-        />
-      )}
-      {(open === "search" || open === "catalog") && (
-        <div className="navdrop">
-          {open === "search" ? (
-            <form action="/catalogo" onSubmit={() => set(null)}>
-              <Search size={20} />
+      <div id="header-search-panel" className="header-search-reveal" data-open={open === "search"} inert={open !== "search"}>
+        <div className="header-search-clip">
+          <div className="header-search-panel">
+            <form action="/catalogo" role="search">
+              <label htmlFor="header-search-query">Buscar en el catálogo</label>
+              <div className="header-search-line">
               <input
-                autoFocus
+                id="header-search-query"
+                ref={searchInput}
                 name="q"
-                aria-label="Buscar piezas"
-                placeholder="Nombre, referencia o material"
+                aria-label="Nombre, material o estilo"
+                placeholder="Nombre, material o estilo"
                 required
                 maxLength={150}
               />
-              <button className="darkbutton">Buscar</button>
+              <button type="submit" aria-label="Buscar"><Search size={20} strokeWidth={1.5} /></button>
+              </div>
             </form>
-          ) : (
-            <div className="menulinks">
+          </div>
+        </div>
+      </div>
+      {open === "catalog" && (
+        <div className="navdrop">
+            <div className="menulinks" ref={categoryRow} data-menu-ink>
               <Link href="/catalogo" onClick={() => set(null)}>
-                Todo el catálogo ↗
+                Todo el catálogo
               </Link>
               {categories
                 .map((c) => [c, "/catalogo?categoria=" + encodeURIComponent(c)])
                 .map(([n, h]) => (
                   <Link
                     href={h}
+                    prefetch={false}
                     key={n}
                     aria-current={pathname === h ? "page" : undefined}
                     onClick={() => set(null)}
@@ -255,7 +320,6 @@ export function Header({
                   </Link>
                 ))}
             </div>
-          )}
         </div>
       )}
     </header>

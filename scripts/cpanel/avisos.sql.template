@@ -1,0 +1,27 @@
+begin;
+create schema ap_avisos;
+revoke all on schema ap_avisos from public,anon,authenticated;
+create table ap_avisos.config(id boolean primary key check(id),huella text not null,clientes boolean not null default false);
+alter table ap_avisos.config enable row level security;
+revoke all on ap_avisos.config from public,anon,authenticated;
+insert into ap_avisos.config(id,huella) values(true,'__HASH__');
+create function public.ap_avisos_cpanel(op text,ref uuid default null,token uuid default null,ver int default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare destino constant text:='__ADMIN_MAILBOX__'; externos boolean;
+begin
+select clientes into externos from ap_avisos.config where huella=encode(sha256(convert_to(coalesce(current_setting('request.headers',true)::jsonb->>'x-ap-avisos',''),'UTF8')),'hex');
+if not found then raise exception 'Acceso denegado' using errcode='42501';end if;
+if op='estado' then return jsonb_build_object('clientes',externos);end if;
+if op='solicitudes' then return coalesce((select jsonb_agg(jsonb_set(m,'{rental_requests,customers,email}',to_jsonb(destino))) from public.claim_request_mail() m),'[]');end if;
+if op='eventos' then return coalesce((select jsonb_agg(jsonb_build_object('id',e.id,'version',e.version,'title',e.title,'kind',e.kind,'starts_at',e.starts_at,'ends_at',e.ends_at,'all_day',e.all_day,'email',case when externos then e.email else destino end)) from public.claim_team_reminders() e),'[]');end if;
+if op='movimientos' then return coalesce((select jsonb_agg(to_jsonb(e)-'email') from public.claim_owner_reminders() e),'[]');end if;
+if op='vigente' then return to_jsonb(public.team_reminder_current(ref,ver));end if;
+if op='activo' then return to_jsonb(exists(select from calendar_private.owner_deliveries d join calendar_private.due_owner_events e using(source_id,kind,event_day,owner_id,slot) where d.claim=token and d.sent_at is null and d.leased_until>now()));end if;
+if op='evento_ok' then perform public.finish_team_reminder(ref,ver);
+elsif op='movimiento_ok' then perform public.finish_owner_reminder(token);
+elsif op='solicitud_ok' then perform public.finish_request_mail(ref,token,'local');
+else raise exception 'Operacion invalida';end if;
+return 'true'::jsonb;
+end $$;
+revoke all on function public.ap_avisos_cpanel(text,uuid,uuid,int) from public,anon,authenticated;
+grant execute on function public.ap_avisos_cpanel(text,uuid,uuid,int) to anon;
+commit;

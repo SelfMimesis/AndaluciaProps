@@ -1,0 +1,123 @@
+.type-lab {
+  --line: #bbc3b6;
+  --field: clamp(36px, 3.1cqw, 48px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1.65cqw;
+  margin-inline: 4cqw;
+  font-size: clamp(13px, 1.04cqw, 16px);
+  min-width: 0;
+}
+.type-options, .type-settings, .type-colors, .type-italic, .type-options button {
+  display: flex;
+  gap: 1.6cqw;
+  align-items: end;
+}
+.type-options label:not(.type-italic) {
+  display: grid;
+  gap: .4em;
+  min-width: 0;
+  flex: 1;
+}
+.type-options label:nth-child(2) { flex: 1.5 }
+.type-options select, .type-options textarea, .type-options button, .type-italic {
+  height: var(--field);
+  border-radius: 0;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 0 .75em;
+  font: inherit;
+  color: inherit;
+}
+.type-options select, .type-options textarea {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.type-options textarea { resize: none; padding-block: calc((var(--field) - 1.5em) / 2); line-height: 1.35 }
+.type-italic, .type-options button { align-items: center; gap: .55em; cursor: pointer; justify-content: center }
+.type-italic { border: 0; padding: 0 }
+.type-options button:hover { background: var(--paper); border-color: currentColor }
+.type-options button:active { background: #e3e7db }
+.type-lab input { accent-color: var(--forest); margin: 0; cursor: pointer }
+.type-italic input { width: 1.15em; height: 1.15em }
+.type-lab :is(input, textarea, select, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+
+.type-pair, .type-proof {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: auto;
+  background: #eae5da;
+  color: #172e28;
+}
+.type-pair > div, .type-proof > div { padding: 1.8cqw 2.4cqw; min-width: 0 }
+.type-pair > div + div, .type-proof > div + div { border-inline-start: 1px solid color-mix(in srgb, currentColor 22%, transparent) }
+.type-lab h3 { margin: 0; font: 700 1.07em/1.3 var(--book-sans), sans-serif }
+.type-lab p {
+  margin: 1.75cqw 0 0;
+  font: 400 7cqw/1.04 var(--serif);
+  font-variation-settings: "opsz" 48;
+  font-synthesis: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.type-settings { align-items: stretch; gap: 3cqw }
+.type-sliders {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .8cqw 3cqw;
+}
+.type-sliders > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .15em }
+.type-sliders output { color: #526457; font-variant-numeric: tabular-nums }
+.type-sliders input { width: 100%; min-width: 0; grid-column: 1 / -1; height: clamp(22px, 1.9cqw, 32px) }
+.type-colors {
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: stretch;
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 2.5cqw;
+  gap: .65em;
+}
+.type-colors label { display: flex; justify-content: space-between; gap: 1em; align-items: center }
+.type-colors input { padding: 0; border: 0; background: none; height: var(--field); width: 4.5em }
+.type-proof { display: none }
+.type-proof > div + div p { font-family: var(--book-newsreader), Georgia, serif }
+.mode-miniaturas .type-lab { font-size: 2cqw; display: block }
+.mode-miniaturas .type-lab > :not(.type-proof) { display: none }
+.mode-miniaturas .type-proof { display: grid; height: 100%; align-content: center }
+.mode-miniaturas .brand-comparar h2 { font-size: 4cqw }
+.mode-miniaturas .brand-comparar footer a { display: none }
+@media print { .brand-comparar footer a[download] { display: none } }
+
+@media screen and (max-width: 980px), screen and (max-height: 695px) {
+  .mode-pase .frame:has(.brand-comparar) { width: min(100%, 1100px) }
+  .book:not(.mode-miniaturas) .brand-comparar { aspect-ratio: auto }
+  .type-lab { grid-template-rows: auto clamp(250px, 33cqw, 365px) auto; gap: 20px; --field: 44px }
+}
+@media screen and (max-width: 850px) {
+  .type-options { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px 14px }
+  .type-options label:nth-child(2) { grid-column: span 2 }
+  .type-settings { flex-direction: column }
+  .type-colors { flex-direction: row; justify-content: start; border: 0; padding: 0; gap: 2em }
+}
+@media screen and (max-width: 720px) {
+  .type-lab { grid-template-rows: auto auto auto; font-size: 14px }
+  .type-options { grid-template-columns: minmax(0, 1fr) auto; align-items: end }
+  .type-options label:nth-child(-n+2), .type-options button { grid-column: 1 / -1 }
+  .type-options :is(select, textarea) { font-size: 16px }
+  .type-pair { grid-template-columns: 100%; max-height: 66svh }
+  .type-pair > div { padding: 18px }
+  .type-pair > div + div { border-inline-start: 0; border-block-start: 1px solid color-mix(in srgb, currentColor 22%, transparent) }
+  .type-lab .type-pair p { margin-block-start: 16px }
+  .type-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px }
+  .type-sliders > div { grid-template-columns: 1fr; grid-template-rows: 1fr auto auto }
+  .type-sliders input { height: 36px }
+  .type-colors { justify-content: space-between; gap: .6em }
+  .type-colors label { gap: .5em }
+}
+@media print {
+  .book .type-lab { display: block; margin-inline: 12mm; font-size: 13pt }
+  .book .type-lab > :not(.type-proof) { display: none }
+  .book .type-proof { display: grid; height: 100%; align-content: center }
+}

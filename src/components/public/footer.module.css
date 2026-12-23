@@ -1,0 +1,213 @@
+.footer {
+  --edge: var(--gutter);
+  --menu-size: clamp(14px, 1vw, 18px);
+  display: flex;
+  block-size: calc(100vh - var(--bar-height, var(--nav-height)));
+  block-size: calc(100dvh - var(--bar-height, var(--nav-height)));
+  scroll-margin-block-start: calc(
+    var(--bar-height, var(--nav-height)) - var(--nav-height) - 12px
+  );
+  overflow: auto;
+  flex-direction: column;
+  justify-content: space-between;
+  row-gap: clamp(12px, 3dvh, 36px);
+  padding-block: clamp(16px, 9dvh, 100px)
+    max(16px, 3dvh, env(safe-area-inset-bottom));
+  background: var(--green);
+  color: var(--paper);
+}
+.footer > * {
+  flex-shrink: 0;
+}
+.directory {
+  composes: grid from "./directory-grid.module.css";
+  margin-inline: var(--edge);
+}
+.contact, .index {
+  padding-block: clamp(14px, 3vh, 36px);
+}
+.contact {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: .45rem;
+  padding-inline-end: var(--edge);
+}
+.contact a:first-child {
+  color: white;
+  font: 400 clamp(24px, 3.6vw, 72px)/1.08 var(--serif);
+  overflow-wrap: anywhere;
+}
+.contact a:last-child { color: var(--almond); }
+.index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  align-items: center;
+  gap: .65rem 1rem;
+}
+.index a { width: fit-content; font-size: var(--menu-size); }
+.emailDot { color: var(--olive); }
+.directory svg { display: inline-block; vertical-align: baseline; }
+.footer a:not([data-menu-ink] a):hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+.footer a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.marquee {
+  overflow: hidden;
+  container-type: inline-size;
+}
+/* Animate only the decorative band, inside the existing footer bounds. */
+@media (min-width: 751px) and (min-height: 651px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .footer { view-timeline-name: --footer-entry; }
+    .marquee {
+      animation: footer-drift linear both;
+      animation-timeline: --footer-entry;
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes footer-drift { from { translate: 0 -8px; } to { translate: 0 0; } }
+.track {
+  display: flex;
+  width: max-content;
+  animation: travel 36s linear infinite paused;
+}
+.signature {
+  --spacing: 0.16em;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: var(--spacing);
+  flex: none;
+  min-width: 50cqw;
+  font-size: min(15.8cqw, 25dvh);
+  padding-block: 0.08em 0.12em;
+  padding-inline: calc(var(--spacing) / 2);
+}
+.track :global(.wordmark) {
+  flex: none;
+  /* Match the visible bearing of the initial “a” to that of the final dot. */
+  padding-inline-start: 0.032em;
+  color: inherit;
+  font-size: inherit;
+  line-height: 1;
+  letter-spacing: var(--text-tracking);
+}
+.botijo {
+  width: 0.74em;
+  aspect-ratio: 3 / 4;
+  flex: none;
+  background: url("/marca/botijo-blanco.svg") center / contain no-repeat;
+}
+.botijo > svg {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+@keyframes travel {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee[data-ready] .botijo {
+    background-image: none;
+  }
+  .marquee[data-ready] .botijo > svg {
+    display: block;
+  }
+  .marquee[data-visible="true"] .track {
+    animation-play-state: running;
+  }
+}
+.base {
+  margin-inline: var(--edge);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: calc(var(--menu-size) - 2px);
+  font-weight: 550;
+  line-height: 1.55;
+}
+@media (width <= 750px) and (prefers-reduced-motion: no-preference) {
+  .marquee[data-ready] .botijo > svg { display: none; }
+  .marquee[data-visible="true"] .botijo {
+    background-image: url("/marca/botijo-blanco-giro.webp");
+    background-size: 6900% 100%;
+    animation: jug-turn 2.875s steps(69, jump-none) infinite;
+  }
+}
+@keyframes jug-turn {
+  from { background-position: 0% center; }
+  to { background-position: 100% center; }
+}
+.base p {
+  color: color-mix(in srgb, var(--paper) 55%, var(--green));
+  font-weight: 300;
+}
+.base nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: clamp(14px, 2.15vw, 50px);
+  row-gap: 8px;
+}
+.base nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.base .backToTop { color: var(--almond); }
+.base {
+  border-block-start: 1px solid color-mix(in srgb, var(--almond) 30%, transparent);
+  padding-block-start: clamp(8px, 2vh, 22px);
+}
+@media (max-width: 750px) {
+  .base { align-items: stretch; flex-direction: column-reverse; gap: 8px; }
+  .base p { padding-block-start: 6px; border-block-start: 1px solid color-mix(in srgb, var(--almond) 22%, transparent); }
+  .base nav { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; justify-items: start; align-items: baseline; }
+  .base nav button { text-align: start; padding-inline: 0; }
+  .signature { font-size: min(27.5cqw, 20dvh); }
+}
+@media (max-height: 650px) {
+  .footer { padding-block: 10px max(10px, env(safe-area-inset-bottom)); gap: 6px; }
+  .contact, .index { padding-block: 6px; gap: 4px 12px; }
+  .directory { font-size: 14px; }
+}
+@media (min-width: 540px) and (max-height: 500px) {
+  .signature { font-size: min(15.8cqw, 14dvh); }
+  .base nav { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    width: 100%;
+    animation: none;
+  }
+  .signature {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 0;
+    font-size: min(15.8cqw, 19dvh);
+  }
+  .signature + .signature {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .footer { padding-block: 4px; gap: 2px; }
+  .base { gap: 2px; padding-block-start: 4px; }
+  .signature, .marquee .track .signature { font-size: min(15.8cqw, 12dvh); }
+}
+
+/* Infinite results reserve the end of the document until the final batch is known. */
+@media (scripting: enabled) {
+  :global(body:has([data-catalog-pending])) .footer:not(:target) { display:none; }
+}
+.footer { overflow-anchor:none; }

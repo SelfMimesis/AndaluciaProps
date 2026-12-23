@@ -1,99 +1,71 @@
+import { PageArrival } from "@/components/public/page-motion";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
-import { EditorialPhoto } from "@/components/public/editorial-photo";
-import { archive } from "@/features/editorial/archive";
-import styles from "@/features/editorial/editorial.module.css";
+import { ArrowUpRight, Camera, Mail, Phone } from "lucide-react";
+import { ContactScene } from "@/components/public/contact-scene";
+import { WarehouseMap } from "@/components/public/warehouse-map";
+import styles from "./contact.module.css";
 
 export const metadata = {
   title: "Contacto",
   description:
-    "Pide cita en el almacén de atrezzo de Andalucía Props en Utrera o consulta con el equipo las piezas y fechas de tu producción.",
+    "Pide cita en el almacén de atrezo de Andalucía Props en Utrera o consulta con el equipo las piezas y fechas de tu producción.",
   alternates: { canonical: "/contacto" },
   openGraph: {
     title: "Contacto · Almacén de Utrera",
-    images: [archive.interior.src],
+    url: "/contacto",
+    images: ["/contacto-entrevista.webp"],
   },
 };
 import { getSettings } from "@/features/editorial/settings";
 export default async function Contact() {
   const { value: contact } = await getSettings();
+  const map = new URL("https://maps.google.com/maps");
+  map.search = new URLSearchParams({
+    q: new URL(contact.map).searchParams.get("destination") || contact.address,
+    z: "16", t: "m", output: "embed",
+  }).toString();
+  const key = process.env.GOOGLE_MAPS_BROWSER_KEY;
+  const destination = map.searchParams.get("q") || "";
+  const [latitude, longitude] = destination.split(",").map(Number);
+  const coordinates = /^-?\d+(?:\.\d+)?,\s*-?\d+(?:\.\d+)?$/.test(destination)
+    && Math.abs(latitude) <= 85 && Math.abs(longitude) <= 180;
+  const styled = Boolean(key && coordinates);
+  const mapDocument = styled && key ? `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><style>html,body,#map{height:100%;margin:0;background:#d7dbc5}</style><div id="map" data-key="${encodeURIComponent(key)}" data-destination="${encodeURIComponent(destination)}"></div><script src="/contact-map.js"></script>` : undefined;
   return (
-    <div className={styles.shell}>
-      <section className={styles.contactLead} aria-labelledby="contact-heading">
-        <div className={styles.contactIntro}>
-          <p className="eyebrow">
-            <span /> Contacto
-          </p>
-          <h1 className={styles.title} id="contact-heading">
-            Hablemos de tu producción.
-          </h1>
-          <p className={styles.lede}>{contact.contactIntro}</p>
-          <div className="desk-tools">
-            <Link className="darkbutton" href="/catalogo">
-              Preparar una solicitud
-            </Link>
-            <Link className="textlink" href="/cuenta">
-              Mis conversaciones ↗
-            </Link>
-          </div>
-          <address className={styles.methods}>
-            <a href={"mailto:" + contact.email}>
-              <Mail size={20} aria-hidden="true" />
-              <span>
-                <small>Correo electrónico</small>
-                <strong>{contact.email}</strong>
-              </span>
-              <ArrowUpRight size={17} />
-            </a>
-            <a href={"tel:" + contact.phone.replace(/[^\d+]/g, "")}>
-              <Phone size={20} aria-hidden="true" />
-              <span>
-                <small>Teléfono del equipo</small>
-                <strong>{contact.phone}</strong>
-              </span>
-              <ArrowUpRight size={17} />
-            </a>
-          </address>
-        </div>
-        <EditorialPhoto
-          photo={archive.interior}
-          sizes="(max-width: 760px) 94vw, (max-width: 1850px) 48vw, 830px"
-          preload
-          className={styles.contactImage}
-        />
-      </section>
-      <section className={styles.visit} aria-labelledby="visit-heading">
-        <div className={styles.visitTitle}>
-          <MapPin size={25} strokeWidth={1.4} />
-          <h2 id="visit-heading">
-            Visita el almacén
-          </h2>
-        </div>
-        <div>
-          <h3>Utrera, Sevilla</h3>
-          <address>{contact.address}</address>
-          <a href={contact.map} className={styles.inlineLink}>
-            Cómo llegar en Google Maps <ArrowUpRight size={16} />
-          </a>
-        </div>
-        <div>
-          <h3>Atención con cita previa</h3>
-          <p>
-            Pide una cita en tu cuenta para acordar el día y la hora con el
-            equipo. También gestionamos la entrega y la recogida de material en
-            Andalucía según la localización y el volumen del pedido.
-          </p>
-          <Link className={styles.inlineLink} href="/cuenta/visita">
-            Pedir cita en la web <ArrowUpRight size={16} />
-          </Link>
-        </div>
-      </section>
-      <div className={styles.nextStep}>
-        <p>¿Ya has elegido las piezas?</p>
-        <Link className={styles.inlineLink} href="/seleccion">
-          Revisar mi selección <ArrowRight size={16} />
-        </Link>
+    <section className={styles.stage} aria-labelledby="contact-heading">
+      <PageArrival path="/contacto" />
+      <div className={styles.intro}>
+        <p className="eyebrow"><span /> Contacto</p>
+        <h1 id="contact-heading">Hablemos de tu producción.</h1>
       </div>
-    </div>
+      <div data-arrival-copy className={styles.details}>
+        <div className={styles.copy}>{contact.contactIntro.split(/\r?\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+        <div className={styles.actions}>
+          <Link className="darkbutton" href="/catalogo">Preparar una solicitud</Link>
+          <Link className="textlink" href="/cuenta">Mis conversaciones ↗</Link>
+        </div>
+        <address className={styles.methods}>
+          <a href={"mailto:" + contact.email}><Mail size={18} /><span><small>Correo electrónico</small>{contact.email}</span></a>
+          <a href={"tel:" + contact.phone.replace(/[^\d+]/g, "")}><Phone size={18} /><span><small>Llámanos y concierta una visita.</small><bdi>{contact.phone}</bdi></span></a>
+        </address>
+        <a className={styles.social} href={contact.instagram}>
+          <span><Camera size={18} aria-hidden="true" />Instagram</span>
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+      <ContactScene />
+      <section className={styles.visit} aria-labelledby="visit-heading">
+        <div data-section-reveal className={styles.location}>
+          <p className={`eyebrow ${styles.locationLabel}`}><span /> Dónde estamos</p>
+          <h2 id="visit-heading">Visita el almacén</h2>
+          <address>{contact.address}</address>
+          <a href={contact.map}>Cómo llegar en Google Maps <ArrowUpRight size={15} /></a>
+          <Link href="/cuenta/visita">Pedir cita en la web <ArrowUpRight size={15} /></Link>
+        </div>
+        {coordinates && !styled
+          ? <WarehouseMap className={styles.vectorMap} latitude={latitude} longitude={longitude} href={contact.map} />
+          : <iframe srcDoc={mapDocument} src={map.href} title="Utrera, Sevilla" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />}
+      </section>
+    </section>
   );
 }

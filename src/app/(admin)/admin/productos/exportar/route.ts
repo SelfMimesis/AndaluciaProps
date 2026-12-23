@@ -1,4 +1,4 @@
-import { requireStaff } from "@/lib/supabase";
+import { requireOwner } from "@/lib/supabase";
 const headers = [
   "ID",
   "Versión",
@@ -14,7 +14,7 @@ function cell(v: unknown) {
   return '"' + s.replaceAll('"', '""') + '"';
 }
 export async function GET() {
-  const db = await requireStaff();
+  const db = await requireOwner();
   const stream = new ReadableStream({
     async start(controller) {
       const emit = (s: string) =>

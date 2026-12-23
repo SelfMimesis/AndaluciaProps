@@ -1,33 +1,12 @@
 import { redirect, notFound } from "next/navigation";
 import { configured, database, requireStaff } from "@/lib/supabase";
 import { z } from "zod";
-export const labels: Record<string, string> = {
-  received: "Pendiente",
-  in_review: "En preparación",
-  closed: "Reserva confirmada",
-  rejected: "Rechazada",
-  cancelled: "Cancelada",
-  sent: "Pendiente de respuesta",
-  accepted: "Aceptado",
-  expired: "Caducado",
-  confirmed: "Confirmada",
-  delivered: "Entregada",
-  in_progress: "En alquiler",
-  returned: "Devuelta",
-  completed: "Finalizada",
-  draft: "Borrador",
-};
+import { labels } from "./presentation";
+export { day, labels } from "./presentation";
 export const money = (v: number) =>
   new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(
     v,
   );
-export const day = (v: string) =>
-  new Intl.DateTimeFormat("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(v.slice(0, 10) + "T12:00:00Z"));
 export const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(
     new Date(),
@@ -44,6 +23,8 @@ export async function clientSession(next = "cuenta") {
 }
 const line = z.object({
   line_id: z.string(),
+  pickup_time: z.string().nullable(),
+  due_time: z.string().nullable(),
   pickup: z.string(),
   due: z.string(),
   product_id: z.string(),
@@ -65,7 +46,7 @@ const snapshot = z.object({
 const offer = z.object({
   id: z.string(),
   status: z.string(),
-  valid_until: z.string().nullable(),
+  issued_at: z.string().nullable(),
   snapshot: snapshot.nullable(),
   quote_items: z.array(
     z.object({
@@ -83,6 +64,7 @@ const offer = z.object({
     .transform((v) => (Array.isArray(v) ? v[0] : v)),
 });
 const ticketSchema = z.object({
+  visit_time: z.string().nullable(),
   id: z.string(),
   kind: z.string(),
   production: z.string(),
@@ -93,6 +75,8 @@ const ticketSchema = z.object({
   notes: z.string().nullable(),
   customers: z.object({ email: z.string() }),
   request_items: z.array(line),
+  request_activity: z.object({ revision: z.number(), seen: z.number() }).nullable(),
+  reservations: z.object({ id: z.string(), status: z.string() }).nullable(),
   quotes: z.array(offer),
 });
 export async function getTicket(id: string, staff: boolean, page: number) {
@@ -102,7 +86,7 @@ export async function getTicket(id: string, staff: boolean, page: number) {
   let query = db
     .from("rental_requests")
     .select(
-      "id,kind,production,status,pickup,due,transport,notes,customers!inner(email,user_id),request_items(line_id,pickup,due,product_id,item_name,item_sku,quantity),quotes(id,status,issued_at,valid_until,snapshot,quote_items(id,pickup,due,name,quantity,unit_price),reservations(id,status))",
+      "id,kind,production,status,pickup,due,visit_time,transport,notes,customers!inner(email,user_id),request_activity(revision,seen),request_items(line_id,pickup,due,pickup_time,due_time,product_id,item_name,item_sku,quantity),reservations(id,status),quotes(id,status,issued_at,snapshot,quote_items(id,pickup,due,name,quantity,unit_price),reservations(id,status))",
     )
     .eq("id", id)
     .order("issued_at", { referencedTable: "quotes", ascending: false });
@@ -116,7 +100,7 @@ export async function getTicket(id: string, staff: boolean, page: number) {
     count: messageCount,
   } = await db
     .from("request_messages")
-    .select("id,staff,body,created_at", { count: "exact" })
+    .select("id,staff,body,created_at,request_message_images(message_id)", { count: "exact" })
     .eq("request_id", id)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -138,22 +122,20 @@ export async function getTicket(id: string, staff: boolean, page: number) {
 }
 const inboxEntry = z.object({
   id: z.string(),
+  email: z.string(),
   kind: z.string(),
   status: z.string(),
   pickup: z.string(),
   due: z.string(),
   last: z.object({ staff: z.boolean(), body: z.string() }).nullable(),
   offer_status: z.string().nullable(),
-  valid_until: z.string().nullable(),
   booking_status: z.string().nullable(),
 });
 function requestState(r: z.infer<typeof inboxEntry>) {
   if (r.booking_status) return labels[r.booking_status];
   if (r.kind === "visit" && r.status === "closed") return "Cita confirmada";
   if (r.status === "in_review" && r.offer_status === "sent")
-    return r.valid_until && r.valid_until < today()
-      ? "Presupuesto caducado"
-      : "Presupuesto enviado";
+    return "Presupuesto enviado";
   if (r.status === "in_review" && r.offer_status === "accepted")
     return "Pendiente de confirmar reserva";
   return labels[r.status];
@@ -184,7 +166,7 @@ export async function getList(staff: boolean, page: number, status: string) {
       z.object({
         group_id: z.string(),
         project_name: z.string(),
-        email: z.string(),
+        email: z.string().nullable(),
         entries: z.array(
           inboxEntry.transform((r) => ({ ...r, state: requestState(r) })),
         ),

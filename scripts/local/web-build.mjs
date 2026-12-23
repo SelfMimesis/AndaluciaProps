@@ -6,7 +6,10 @@ import path from "node:path";
 async function signature() {
   const hash = createHash("sha256").update(process.version);
   const files = ["next.config.ts", "package.json", "pnpm-lock.yaml", "tsconfig.json",
-    "postcss.config.mjs", "data/sample.json", "data/editorial-images.json",
+    "Utrera-Serif/woff2/UtreraSerif-Regular.woff2", "Utrera-Serif/woff2/UtreraSerif-Italic.woff2", "public/fonts/md-ui/faces.css",
+    "Utrera-Serif/woff2/UtreraSerif-Roman-VF.woff2", "Utrera-Serif/woff2/UtreraSerif-Italic-VF.woff2",
+    "Utrera-Serif/specimen/assets/Newsreader-Roman.woff2", "Utrera-Serif/specimen/assets/Newsreader-Italic.woff2",
+    "postcss.config.mjs", "data/sample.json", "data/editorial-images.json", "data/caballe-drawings.json", "data/construction-film.json", "data/costume-film.json", "data/project-posters.json", "data/project-brands.json",
     "data/migration/products.json", ".env", ".env.local", ".env.production", ".env.production.local"];
   for (const entry of await readdir("src", { recursive: true, withFileTypes: true }))
     if (entry.isFile()) files.push(path.join(entry.parentPath, entry.name));

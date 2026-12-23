@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ContentImage } from "@/components/public/content-image";
 import type { ArchivePhoto } from "@/features/editorial/archive";
 import styles from "@/features/editorial/editorial.module.css";
 
@@ -16,16 +16,17 @@ export function EditorialPhoto({
   return (
     <figure className={className}>
       <div className={styles.photoFrame}>
-        <Image
+        <ContentImage
           src={photo.src}
           alt={photo.alt}
           fill
           sizes={sizes}
+          quality={85}
           preload={preload}
         />
       </div>
       <figcaption className={styles.caption}>
-        {photo.caption} · Archivo de producciones
+        {photo.caption}
       </figcaption>
     </figure>
   );

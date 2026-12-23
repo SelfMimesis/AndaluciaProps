@@ -1,0 +1,77 @@
+.entrance {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  pointer-events: none;
+  overflow: clip;
+  place-items: center;
+  color: var(--almond);
+}
+.entrance[data-entered] { display: grid; }
+:global(.site-header):has(+ .entrance[data-entered]) :global(.header-botijo) { opacity: 0; }
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--green);
+}
+.signature {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(6px, 1vmin, 12px);
+}
+.jug {
+  height: clamp(94px, 13vmin, 140px);
+  width: auto;
+  aspect-ratio: 34 / 64;
+  overflow: visible;
+}
+.name :global(.wordmark) {
+  display: block;
+  font-size: clamp(40px, 9.5vmin, 84px);
+  color: inherit;
+}
+/* The entrance uses the header's SVG mask. Pivot the right spout at its join with the shoulder. */
+:global(.site-header):has(+ .entrance[data-entered]) :global([data-botijo-spout]) {
+  transform-box: view-box;
+  transform-origin: 33px 28px;
+}
+.counter {
+  position: absolute;
+  bottom: max(clamp(24px, 4vmin, 52px), env(safe-area-inset-bottom));
+  right: max(clamp(24px, 4vw, 72px), env(safe-area-inset-right));
+  display: flex;
+  align-items: baseline;
+  gap: 0.15em;
+  font: 400 clamp(36px, 5vmin, 60px)/1 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.counter small {
+  font: 0.35em/1 var(--sans, sans-serif);
+  color: var(--olive);
+}
+.window { height: 1.15em; overflow: hidden; }
+.reel { display: grid; text-align: end; line-height: 1.15; }
+.entrance[data-entered] .reel { animation: advance 0.74s cubic-bezier(.45,.06,.22,1) both; }
+.entrance[data-entered] .jug { animation: fly 720ms cubic-bezier(.76,0,.24,1) 620ms both; }
+.entrance[data-entered] .name { animation: fade 200ms ease-out 620ms both; }
+.entrance[data-entered] .counter { animation: fade 150ms ease-out 770ms both; }
+.entrance[data-entered] [data-face] { animation: fade 120ms ease-out 750ms both; }
+.entrance[data-entered] .curtain { animation: fade 650ms ease-in-out 690ms both; }
+@keyframes fly {
+  from { transform: none; }
+  to { transform: translate(var(--jug-x), var(--jug-y)) scale(var(--jug-scale)); color: var(--jug-ink); }
+}
+@keyframes fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes advance {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-100% + 1.15em)); }
+}
+@media print, (prefers-reduced-motion: reduce) {
+  .entrance[data-entered] { display: none; }
+  :global(.site-header):has(+ .entrance[data-entered]) :global(.header-botijo) { opacity: 1; }
+}

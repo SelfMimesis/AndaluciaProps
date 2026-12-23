@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SignIn } from "@/components/public/sign-in";
 import { configured } from "@/lib/supabase";
+import { localAuthNotice, localAuthUnavailable } from "@/lib/connection";
 export const metadata = { title: "Acceso" };
 export default async function Access({
   searchParams,
@@ -9,6 +10,7 @@ export default async function Access({
     panel?: string;
     denegado?: string;
     alta?: string;
+    salida?: string;
     next?: string;
   }>;
 }) {
@@ -21,6 +23,7 @@ export default async function Access({
         : p.next === "visita"
           ? "visita"
           : "cuenta";
+  const unavailable = configured && await localAuthUnavailable();
   return (
     <section className="login">
       <p className="eyebrow">
@@ -29,7 +32,8 @@ export default async function Access({
       <h1>
         {staff ? "Acceso al panel" : register ? "Crear cuenta" : "Mi cuenta"}
       </h1>
-      {p.denegado && (
+      {p.salida === "local" && <p role="status">Has salido de este dispositivo. El servicio no pudo confirmar el cierre de las demás sesiones.</p>}
+      {p.denegado && !unavailable && (
         <p className="notice">Esta cuenta carece de permisos para el panel.</p>
       )}
       {!staff && (
@@ -39,13 +43,15 @@ export default async function Access({
             : "Consulta tus solicitudes, presupuestos y conversaciones con el equipo."}
         </p>
       )}
-      {configured ? (
+      {unavailable ? (
+        <p className="notice" role="status">{localAuthNotice}</p>
+      ) : configured ? (
         <SignIn
           key={String(register) + String(staff)}
           staff={staff}
           register={register}
           next={next}
-          inbox={process.env.AP_LOCAL_INBOX}
+          inbox={process.env.AP_STACK_TEST === "1" ? process.env.AP_LOCAL_INBOX : undefined}
         />
       ) : (
         <p className="notice">
@@ -53,7 +59,7 @@ export default async function Access({
           cuentas.
         </p>
       )}
-      {staff && process.env.AP_LOCAL_INBOX && (
+      {staff && process.env.AP_LOCAL_INBOX && !unavailable && (
         <details className="notice">
           <summary>Primer acceso del administrador en este equipo</summary>
           <p>

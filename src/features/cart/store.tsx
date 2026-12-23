@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { z } from "zod";
+import { track } from "@/features/measurement/browser";
 const line = z.object({
   id: z.string(),
   slug: z.string(),
@@ -16,6 +17,8 @@ const line = z.object({
 export type Line = z.infer<typeof line>;
 const datedLine = line.extend({
   key: z.string().optional(),
+  pickup_time: z.string().optional(),
+  due_time: z.string().optional(),
   pickup: z.string().optional(),
   due: z.string().optional(),
 });
@@ -26,7 +29,6 @@ const selection = z
     due: z.string().optional(),
     notes: z.string(),
     production: z.string(),
-    transport: z.boolean(),
     submission: z.string(),
   })
   .transform(({ pickup, due, items, ...details }) => ({
@@ -43,7 +45,6 @@ const initial: Cart = {
   items: [],
   notes: "",
   production: "",
-  transport: false,
   submission: "",
 };
 const CartContext = createContext<{
@@ -117,6 +118,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
               : i,
           )
         : [...c.items, { ...item, ...period, key: crypto.randomUUID() }];
+      const added = match ? Math.min(item.quantity, 9999 - match.quantity) : item.quantity;
+      if (added > 0) track({ name: "add_to_cart", product: item.id, quantity: added });
       return { ...c, items, submission: crypto.randomUUID() };
     });
   return (

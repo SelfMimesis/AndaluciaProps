@@ -7,7 +7,8 @@ export async function seedCatalog(db, media) {
     await readFile("data/migration/sample-categories.json", "utf8"),
   );
   async function mediaCopy(photo) {
-    const bytes = await readFile(path.join("public", photo.src));
+    const bytes = await readFile(/^\/sample\/\d+-\d+\.webp$/.test(photo.src)
+      ? path.join("data/sample-media",path.basename(photo.src)) : path.join("public", photo.src));
     const hash = createHash("sha256").update(bytes).digest("hex");
     const key = "migration/" + hash + ".webp";
     await mkdir(path.join(media, "migration"), { recursive: true });
@@ -51,7 +52,7 @@ export async function seedCatalog(db, media) {
       attributes,
       key: p.id,
       originalId: p.id,
-      quantity: null,
+      quantity: p.quantity ?? 1,
     };
     const { rows } = await db.query(
       "select public.import_catalog_product($1,$2,$3,$4) id",

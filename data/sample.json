@@ -2,7 +2,7 @@
   "products": [
     {
       "id": "26313",
-      "name": "Sillón Victoriano de Madera con Respaldo de Rejilla y Asiento Tapizado",
+      "name": "Sillón victoriano de madera con respaldo de rejilla y asiento tapizado",
       "slug": "sillon-victoriano-de-madera-con-respaldo-de-rejilla-y-asiento-tapizado-2",
       "sku": "BUTACA-0003",
       "description": "Sillón antiguo de estilo victoriano con estructura de madera oscura, respaldo curvo de rejilla de caña y asiento tapizado en terciopelo con patrón floral y detalles de tachuelas.",
@@ -14,7 +14,7 @@
       "images": [
         {
           "src": "/sample/26313-01.webp",
-          "alt": "Sillón Victoriano de Madera con Respaldo de Rejilla y Asiento Tapizado",
+          "alt": "Sillón victoriano de madera con respaldo de rejilla y asiento tapizado",
           "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/09/BUTACA-0003.jpeg"
         }
       ],
@@ -259,7 +259,7 @@
   ],
   "hero": {
     "src": "/sample/hero.webp",
-    "alt": "La luz atraviesa el techo de un decorado en penumbra con mobiliario y objetos de atrezzo",
+    "alt": "La luz atraviesa el techo de un decorado en penumbra con mobiliario y objetos de atrezo",
     "sourceUrl": "https://andaluciaprops.es/wp-content/uploads/2026/01/DSC4855-scaled.jpeg"
   },
   "categoryImages": {

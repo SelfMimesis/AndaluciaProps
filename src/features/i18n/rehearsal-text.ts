@@ -1,0 +1,21 @@
+// Same language order as interface.ts. The demo has no real bookings or messages.
+export const rehearsalText = [
+  ["Ensayo de alquiler","Rental rehearsal","Test de location","Mietsimulation","Prova di noleggio","Huurtest","Simulação de aluguer","Пробная аренда","محاكاة التأجير","租赁演练"],
+  ["Sin reservas ni correos reales","No real bookings or emails","Sans réservation ni envoi réel","Keine echten Buchungen oder E-Mails","Nessuna prenotazione o email reale","Geen echte boekingen of e-mails","Sem reservas ou emails reais","Без реальных бронирований и писем","لا حجوزات ولا رسائل فعلية","不会实际预订或发送邮件"],
+  ["Cliente","Customer","Client","Kunde","Cliente","Klant","Cliente","Клиент","العميل","客户"],
+  ["Unidades libres","Available units","Unités libres","Freie Einheiten","Unità disponibili","Vrije stuks","Unidades livres","Свободно","الوحدات المتاحة","可用数量"],
+  ["Disponible","Available","Disponible","Verfügbar","Disponibile","Beschikbaar","Disponível","Доступно","متاح","可用"],
+  ["Solicitud recibida","Request received","Demande reçue","Anfrage erhalten","Richiesta ricevuta","Aanvraag ontvangen","Pedido recebido","Заявка получена","تم استلام الطلب","已收到申请"],
+  ["Reserva confirmada","Booking confirmed","Réservation confirmée","Buchung bestätigt","Prenotazione confermata","Reservering bevestigd","Reserva confirmada","Бронь подтверждена","تم تأكيد الحجز","已确认预订"],
+  ["Presupuesto enviado","Quote sent","Devis envoyé","Angebot versandt","Preventivo inviato","Offerte verstuurd","Orçamento enviado","Смета отправлена","تم إرسال عرض السعر","已发送报价"],
+  ["Pieza entregada","Item collected","Article remis","Artikel übergeben","Articolo consegnato","Artikel afgehaald","Peça entregue","Предмет выдан","تم تسليم القطعة","已取件"],
+  ["Pieza devuelta","Item returned","Article rendu","Artikel zurückgegeben","Articolo restituito","Artikel teruggebracht","Peça devolvida","Предмет возвращён","تم إرجاع القطعة","已归还"],
+  ["Aceptar solicitud","Accept request","Accepter la demande","Anfrage annehmen","Accetta richiesta","Aanvraag accepteren","Aceitar pedido","Принять заявку","قبول الطلب","接受申请"],
+  ["Enviar presupuesto","Send quote","Envoyer le devis","Angebot senden","Invia preventivo","Offerte versturen","Enviar orçamento","Отправить смету","إرسال عرض السعر","发送报价"],
+  ["Registrar entrega","Record collection","Enregistrer la remise","Übergabe erfassen","Registra consegna","Uitgifte registreren","Registar entrega","Зарегистрировать выдачу","تسجيل التسليم","登记取件"],
+  ["Registrar devolución","Record return","Enregistrer le retour","Rückgabe erfassen","Registra restituzione","Retour registreren","Registar devolução","Зарегистрировать возврат","تسجيل الإرجاع","登记归还"],
+  ["Total con IVA del 21 %","Total incl. 21% VAT","Total avec TVA de 21 %","Gesamt inkl. 21 % MwSt.","Totale con IVA al 21%","Totaal incl. 21% btw","Total com IVA de 21%","Итого с НДС 21 %","الإجمالي مع ضريبة ٢١٪","含 21% 增值税总额"],
+  ["Actualizar estado","Refresh status","Actualiser le statut","Status aktualisieren","Aggiorna stato","Status vernieuwen","Atualizar estado","Обновить статус","تحديث الحالة","刷新状态"],
+  ["Revisa las fechas o actualiza el estado.","Check dates or refresh status.","Vérifiez les dates ou actualisez le statut.","Daten prüfen oder Status aktualisieren.","Controlla le date o aggiorna lo stato.","Controleer de datums of vernieuw de status.","Confira as datas ou atualize o estado.","Проверьте даты или обновите статус.","تحقق من التواريخ أو حدّث الحالة.","请检查日期或刷新状态。"],
+  ["Acceso restringido","Restricted access","Accès restreint","Zugriff eingeschränkt","Accesso limitato","Beperkte toegang","Acesso restrito","Ограниченный доступ","وصول مقيّد","访问受限"],
+];

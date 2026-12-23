@@ -43,7 +43,7 @@ const columns: ColumnDef<ProductRow>[] = [
     accessorKey: "name",
     header: "Producto",
     cell: ({ row }) => (
-      <Link className="underline" href={"/admin/productos/" + row.original.id}>
+      <Link className="underline piece-name" title={row.original.name} href={"/admin/productos/" + row.original.id}>
         {row.original.name}
       </Link>
     ),

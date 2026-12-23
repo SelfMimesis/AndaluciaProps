@@ -57,7 +57,7 @@ export function PlusButton({
           >
             <div className={styles.dialogInner}>
               <div className={styles.dialogTitle}>
-                <p id={title}>{product.name}</p>
+                <p className="piece-name" title={product.name} id={title}>{product.name}</p>
                 <button
                   type="button"
                   aria-label="Cerrar calendario"
@@ -145,6 +145,7 @@ function SelectionForm({
   return (
     <form
       className={styles.panel}
+      data-piece={onAdded ? undefined : ""}
       aria-labelledby={title}
       onSubmit={async (e) => {
         e.preventDefault();
@@ -191,7 +192,7 @@ function SelectionForm({
       }}
     >
       <div className={styles.heading}>
-        <h2 id={title}>Disponibilidad</h2>
+        <h2 id={title} hidden={!onAdded}>Disponibilidad</h2>
         <label className={styles.units}>
           Unidades
           <input
