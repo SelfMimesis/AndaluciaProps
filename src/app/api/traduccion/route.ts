@@ -1,5 +1,6 @@
 import { isLanguage } from "@/features/i18n/languages";
 import { translate } from "@/lib/local-translation";
+import { preparedCatalog } from "@/lib/catalog-translation";
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (
@@ -35,10 +36,13 @@ export async function POST(request: Request) {
   )
     return new Response(null, { status: 400 });
   try {
-    const texts =
-      data.lang === "es" ? data.texts : await translate(data.lang, data.texts);
+    const prepared =
+      data.lang === "es" ? null : await preparedCatalog(data.lang, data.texts);
+    const result = prepared ?? {
+      texts: data.lang === "es" ? data.texts : await translate(data.lang, data.texts),
+    };
     return Response.json(
-      { texts },
+      result,
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {

@@ -132,28 +132,5 @@ assert.ok(
   "No se encontró el glosario de la interfaz en los scripts del catálogo",
 );
 console.log("INTERFAZ_HTTPS_OK", labels.length, "etiquetas x 10 idiomas");
-const source = "Pequeña mesa redonda con dos cajones para guardar documentos.";
-for (const lang of [
-  "es",
-  "en",
-  "fr",
-  "ar",
-  "nl",
-  "de",
-  "it",
-  "zh",
-  "pt",
-  "ru",
-]) {
-  try {
-    const r = await check("/api/traduccion", 200, { lang, texts: [source] });
-    const { texts } = await r.json();
-    assert.ok(
-      texts?.[0] && (lang === "es" ? texts[0] === source : texts[0] !== source),
-    );
-    console.log(lang, texts[0]);
-  } catch (e) {
-    console.log(lang, "Traducción pendiente", e.actual ?? "");
-    process.exitCode = 1;
-  }
-}
+const {checkLanguages} = await import("./probar-idiomas.mjs");
+await checkLanguages(check, true);

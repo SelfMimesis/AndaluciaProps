@@ -12,9 +12,13 @@ const child = spawn(process.execPath, ["inicio.cjs"], {
     NEXT_PUBLIC_SITE_URL:"https://nueva.andaluciaprops.es", ENABLE_INDEXING:"false" }
 });
 const authorization = "Basic "+Buffer.from("revision:"+password).toString("base64");
-async function check(path, status=200) {
+async function check(path, status=200, body) {
+  const origin = "http://127.0.0.1:" + port;
+  const headers = status===401 ? {} : {authorization};
+  if (body) Object.assign(headers, {origin, "content-type":"application/json"});
   const r = await fetch("http://127.0.0.1:"+port+path, {
-    headers:status===401?{}:{authorization},redirect:"manual",signal:AbortSignal.timeout(25000)
+    headers, redirect:"manual", signal:AbortSignal.timeout(25000),
+    method:body ? "POST" : "GET", body:body ? JSON.stringify(body) : undefined,
   });
   assert.equal(r.status,status,path+" HTTP "+r.status);
   assert.match(r.headers.get("cache-control")||"",/no-store/);
@@ -42,6 +46,10 @@ try {
   const api=await (await check("/api/catalogo")).json();
   assert.equal(api.products.length,24);
   const product=api.products.find(p=>p.images.length);
+  if (process.argv.includes("--idiomas")) {
+    const {checkLanguages} = await import("./probar-idiomas.mjs");
+    await checkLanguages(check);
+  }
   if (process.argv.includes("--accounts")) {
     for (const [path, target] of [["/admin","/acceso?panel=1"],["/cuenta","/acceso"]]) {
       await check(path,401);

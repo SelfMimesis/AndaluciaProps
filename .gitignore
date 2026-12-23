@@ -12,6 +12,7 @@ test-results/
 *.log
 .tools/
 .local/
+/catalog-i18n/
 .vercel/
 # Material de los talleres pendiente de autorización de estreno.
 /public/editorial/caballe/
