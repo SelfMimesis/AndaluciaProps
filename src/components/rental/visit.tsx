@@ -21,6 +21,10 @@ export function VisitForm({ min }: { min: string }) {
         <input type="date" name="day" min={min} required />
       </label>
       <label>
+        Hora de la visita (Madrid)
+        <input type="time" name="time" required />
+      </label>
+      <label>
         ¿Qué te gustaría consultar?
         <textarea name="details" maxLength={3000} required rows={4} />
       </label>

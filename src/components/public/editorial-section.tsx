@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import { editorial } from "@/features/catalog/repository";
+import { PageArrival } from "./page-motion";
 import { getSettings } from "@/features/editorial/settings";
 const titles = {
   novedades: "Novedades",
@@ -13,15 +12,15 @@ export function sectionMetadata(section: SectionName) {
 }
 export async function EditorialSection({ section }: { section: SectionName }) {
   const { value: company } = await getSettings();
-  const content = section === "novedades" ? await editorial("news") : [];
   return (
     <section className="section inner editorial">
+      <PageArrival path={"/" + section} />
       <p className="eyebrow">
         <span /> ANDALUCÍA PROPS
       </p>
       <h1>{titles[section]}</h1>
       {section === "legal" && (
-        <nav aria-label="Documentos legales">
+        <nav data-section-reveal aria-label="Documentos legales">
           <p>
             <Link className="underline" href="/privacidad#cookies">Política de cookies</Link>
           </p>
@@ -41,7 +40,7 @@ export async function EditorialSection({ section }: { section: SectionName }) {
             piezas, las fechas y los datos de producción que indiques para
             preparar el presupuesto.
           </p>
-          <section id="cookies">
+          <section data-section-reveal id="cookies">
             <h2>Política de cookies</h2>
             <p>La web utiliza almacenamiento necesario para la sesión, la seguridad, el idioma y la selección. Guardamos tus preferencias de cookies en este navegador durante 180 días. Puedes cambiarlas desde «Configurar cookies» en el pie de página.</p>
             <p>Si aceptas Google Analytics, Google recibe datos de visitas, categorías de filtros e interacciones con piezas y solicitudes. Las cookies propias _ga y _ga_* duran hasta 180 días. Las búsquedas se cuentan sin enviar el texto escrito.</p>
@@ -61,29 +60,6 @@ export async function EditorialSection({ section }: { section: SectionName }) {
           </p>
         </>
       )}
-      {section === "novedades" && !content.length && (
-        <>
-          <p>Todavía no hay novedades publicadas.</p>
-          <Link className="textlink" href="/catalogo">
-            Explorar las piezas del archivo ↗
-          </Link>
-        </>
-      )}
-      {content.map((c) => (
-        <article key={c.id}>
-          <h3>{c.title}</h3>
-          {c.cover_path && (
-            <Image
-              unoptimized
-              src={"/media/" + c.cover_path}
-              width={1000}
-              height={600}
-              alt={c.title}
-            />
-          )}
-          <p style={{ whiteSpace: "pre-line" }}>{c.body}</p>
-        </article>
-      ))}
     </section>
   );
 }

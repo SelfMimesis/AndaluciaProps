@@ -1,4 +1,5 @@
 "use client";
+import { ActivityBadge } from "@/features/rental/activity";
 
 import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
@@ -98,10 +99,12 @@ export function MobileNavigation({
             href="/cuenta"
             onClick={onClose}
             aria-label="Mi cuenta y solicitudes"
+            aria-describedby="mobile-account-activity"
             aria-current={pathname === "/cuenta" ? "page" : undefined}
           >
             <UserRound size={21} aria-hidden="true" />
             <span>Mi cuenta</span>
+            <ActivityBadge id="mobile-account-activity" />
             <ArrowUpRight size={20} aria-hidden="true" />
           </Link>
           <div className={s.links} data-menu-ink>
@@ -124,8 +127,8 @@ export function MobileNavigation({
               <input
                 name="q"
                 type="search"
-                aria-label="Buscar piezas"
-                placeholder="Buscar en el catálogo"
+                aria-label="Nombre, material o estilo"
+                placeholder="Nombre, material o estilo"
                 maxLength={150}
                 required
               />

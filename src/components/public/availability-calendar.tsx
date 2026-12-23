@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { useLanguage } from "@/features/i18n/client";
+import { interfaceText } from "@/features/i18n/interface";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  dayTitle,
+  calendarLabels,
   mondayOffset,
   monthDays,
-  monthTitle,
   shiftMonth,
   type DayStatus,
 } from "@/features/catalog/availability";
@@ -63,7 +64,6 @@ const labels = {
   unavailable: "Sin disponibilidad",
   unknown: "Por confirmar",
 } as const;
-const weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 const rangeMessages = {
   available: "Hay disponibilidad para todo el intervalo.",
   unavailable: "Faltan unidades en el intervalo elegido. Prueba otras fechas.",
@@ -91,12 +91,17 @@ export function AvailabilityCalendar({
   onRefresh: () => void;
 }) {
   const currentMonth = today.slice(0, 7);
+  const lang = useLanguage();
+  const monthId = useId();
+  const { monthTitle, dayTitle, weekdays, dayNumber } = useMemo(() => calendarLabels(lang), [lang]);
   const [month, setMonth] = useState(
     /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(pickup) && pickup >= today
       ? pickup.slice(0, 7)
       : currentMonth,
   );
   const days = monthDays(month);
+  const leadingDays = mondayOffset(month);
+  const trailingDays = (7 - (leadingDays + days.length) % 7) % 7;
   const validUnits = Number.isInteger(units) && units >= 1 && units <= 9999;
   const rows = useAvailability(
     validUnits
@@ -110,6 +115,7 @@ export function AvailabilityCalendar({
     revision,
   );
   const states = new Map(rows?.map(({ day, state }) => [day, state]));
+  const showUnknown = rows?.some(({state}) => state === "unknown") || range?.[0]?.state === "unknown";
   const choosingEnd = !!pickup && !due;
   function select(day: string) {
     if (choosingEnd && day >= pickup) onDates(pickup, day);
@@ -128,8 +134,8 @@ export function AvailabilityCalendar({
     if (range?.[0]) return rangeMessages[range[0].state];
     if (validRange) return "Comprobando el intervalo…";
     if (choosingEnd) return "Elige el día de devolución.";
-    if (rows?.every((r) => r.state === "unknown"))
-      return "Existencias pendientes de verificar por el almacén.";
+    if (rows?.length && rows.every((r) => r.state === "unknown"))
+      return "El almacén confirmará la cantidad solicitada.";
     return "Elige la recogida y después la devolución.";
   }
   return (
@@ -143,7 +149,7 @@ export function AvailabilityCalendar({
         >
           <ChevronLeft size={17} />
         </button>
-        <span aria-live="polite">{monthTitle(month)}</span>
+        <span id={monthId} translate="no" aria-live="polite">{monthTitle(month)}</span>
         <button
           type="button"
           aria-label="Mes siguiente"
@@ -156,17 +162,20 @@ export function AvailabilityCalendar({
       <div
         className={styles.grid}
         role="group"
-        aria-label={"Días de " + monthTitle(month)}
+        aria-labelledby={monthId}
         aria-busy={validUnits && rows === undefined}
       >
-        {weekdays.map((d) => (
-          <span className={styles.weekday} aria-hidden="true" key={d}>
+        {weekdays.map((d, index) => (
+          <span className={styles.weekday} translate="no" aria-hidden="true" key={index}>
             {d}
           </span>
         ))}
+        {Array.from({ length: leadingDays }, (_, i) => <span key={`before-${i}`} className={styles.emptyDay} aria-hidden="true" />)}
         {days.map((day, i) => {
           const past = day < today;
           const state = states.get(day);
+          const label = past ? "Fecha pasada" : state ? labels[state] : "Sin consultar";
+          const localizedState = lang === "es" ? label : interfaceText(label, lang) ?? label;
           const endpoint = day === pickup || day === due;
           const selected = endpoint || (!!pickup && day > pickup && day < due);
           return (
@@ -174,35 +183,25 @@ export function AvailabilityCalendar({
               key={day}
               type="button"
               className={styles.day}
-              style={
-                i === 0
-                  ? { gridColumnStart: mondayOffset(month) + 1 }
-                  : undefined
-              }
               data-state={past ? "past" : state || "loading"}
               data-selected={selected}
               data-edge={endpoint}
-              aria-label={
-                dayTitle(day) +
-                ", " +
-                (past
-                  ? "Fecha pasada"
-                  : state
-                    ? labels[state]
-                    : "Sin consultar")
-              }
+              translate="no"
+              title={localizedState}
+              aria-label={dayTitle(day) + ", " + localizedState}
               aria-current={day === today ? "date" : undefined}
               aria-pressed={selected}
               disabled={disabled || past || !state || state === "unavailable"}
               onClick={() => select(day)}
             >
-              {i + 1}
+              {dayNumber(i + 1)}
             </button>
           );
         })}
+        {Array.from({ length: trailingDays }, (_, i) => <span key={`after-${i}`} className={styles.emptyDay} aria-hidden="true" />)}
       </div>
       <ul className={styles.legend} aria-label="Leyenda de disponibilidad">
-        {Object.entries(labels).map(([state, label]) => (
+        {Object.entries(labels).filter(([state]) => state !== "unknown" || showUnknown).map(([state, label]) => (
           <li key={state}>
             <i data-state={state} aria-hidden="true" />
             {label}

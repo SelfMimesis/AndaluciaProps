@@ -57,12 +57,13 @@ describe.sequential("Reglas PostgreSQL con datos aislados", () => {
       production: "Prueba aislada",
       pickup: "2035-01-01",
       due: "2035-01-04",
-      items: [{ id: pid, quantity: 2 }],
+      items: [{ id: pid, quantity: 2, pickup_time:"08:00", due_time:"17:00" }],
       notes: "",
       transport: false,
     };
     const call = () =>
       db.query("select submit_request($1::jsonb) id", [JSON.stringify(input)]);
+    await expect(db.query("select submit_request($1::jsonb)", [JSON.stringify({...input,items:[{...input.items[0],due_time:null}]})])).rejects.toThrow(/horas/);
     expect((await call()).rows).toEqual((await call()).rows);
     await as("authenticated", staff);
     expect(
@@ -148,11 +149,18 @@ describe.sequential("Reglas PostgreSQL con datos aislados", () => {
       },
     ];
     const run = () =>
-      db.query("select import_catalog_product($1,$2,'{}','fingerprint') id", [
+      db.query<{ id: string }>("select import_catalog_product($1,$2,'{}','fingerprint') id", [
         JSON.stringify(p),
         JSON.stringify(photos),
       ]);
-    expect((await run()).rows).toEqual((await run()).rows);
+    const [{ id }] = (await run()).rows;
+    const stock = () => db.query("select quantity from inventory where product_id=$1", [id]);
+    expect((await stock()).rows).toEqual([{ quantity: 1 }]);
+    for (const quantity of [4, 0]) {
+      await db.query("update inventory set quantity=$2 where product_id=$1", [id, quantity]);
+      expect((await run()).rows).toEqual([{ id }]);
+      expect((await stock()).rows).toEqual([{ quantity }]);
+    }
     expect(
       (
         await db.query(

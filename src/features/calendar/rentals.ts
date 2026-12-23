@@ -8,6 +8,7 @@ export const groupsSchema = z.array(
     entries: z.array(
       z.object({
         id: z.string(),
+        email: z.string().nullable(),
         status: z.string(),
         request_id: z.string().nullable(),
         items: z.array(

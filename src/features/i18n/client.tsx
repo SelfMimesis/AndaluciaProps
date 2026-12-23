@@ -40,7 +40,9 @@ type Slot = {
 };
 
 // Use the original text node (not innerHTML), so React retains its event handlers and form state.
-export function TranslationLayer() {
+export function TranslationLayer({ glossary }: {
+  glossary?: (text: string, language: Exclude<Language, "es">) => string | undefined;
+} = {}) {
   const lang = useLanguage();
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
@@ -169,6 +171,7 @@ export function TranslationLayer() {
       const slot = { node, raw, shown: raw, put, read };
       slots.set(key, slot);
       const known =
+        glossary?.(source, lang as Exclude<Language, "es">) ??
         interfaceText(source, lang as Exclude<Language, "es">) ??
         cache.get(source);
       if (known !== undefined) {
@@ -255,6 +258,6 @@ export function TranslationLayer() {
           });
       });
     };
-  }, [lang]);
+  }, [lang, glossary]);
   return null;
 }

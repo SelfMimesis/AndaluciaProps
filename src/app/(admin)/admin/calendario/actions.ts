@@ -35,7 +35,7 @@ const schema = z.object({
     .refine((n) => [-1, 0, 10, 30, 60, 1440].includes(n)),
   repeat: z.enum(["none", "daily", "weekdays", "weekly", "monthly"]),
   count: z.number().int().min(1).max(52),
-});
+}).refine(value => value.kind === "evento" || !value.all_day);
 export async function listEvents(
   from: string,
   to: string,
@@ -60,15 +60,7 @@ export async function listEvents(
     throw Error("Periodo no válido.");
   const firstDay = wall(from).slice(0, 10),
     untilDay = wall(to).slice(0, 10);
-  const lastDay = wall(new Date(Date.parse(to) - 1)).slice(0, 10);
-  const [stock, groups] = await Promise.all([
-    db.rpc("agenda_days", {
-      first_day: firstDay,
-      last_day: lastDay,
-      prop: filter.product,
-    }),
-    db
-      .rpc(
+  const groups = await db.rpc(
         "rental_project_agenda",
         {
           first_day: filter.first,
@@ -77,10 +69,9 @@ export async function listEvents(
         },
         { count: "exact" },
       )
-      .range((filter.page - 1) * 50, filter.page * 50 - 1),
-  ]);
-  if (stock.error || groups.error)
-    throw Error("No se pudieron consultar la ocupación y las reservas.");
+      .range((filter.page - 1) * 50, filter.page * 50 - 1);
+  if (groups.error)
+    throw Error("No se pudieron consultar las reservas.");
   const events: TeamEvent[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await db
@@ -118,10 +109,11 @@ export async function listEvents(
   };
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await db
-      .rpc("team_calendar_movements", period)
+      .rpc("scheduled_calendar_movements", period)
       .order("day")
       .order("source_id")
       .order("kind")
+      .order("at_time")
       .range(offset, offset + 499);
     if (error || !data)
       throw Error("No se pudieron consultar las recogidas y devoluciones.");
@@ -135,7 +127,6 @@ export async function listEvents(
         events,
         projects,
         movements,
-        occupancy: stock.data,
         rentals: groupsSchema.parse(groups.data),
         groupCount: groups.count ?? 0,
       };
@@ -197,4 +188,11 @@ export async function cancelEvent(
     include_following: following === true,
   });
   return error ? failure(error.message) : { ok: true };
+}
+
+export async function scheduleMovement(source: string, kind: string, day: string, time: string, previous: string | null) {
+  const db = await requireStaff();
+  if (!z.uuid().safeParse(source).success || !["recogida", "entrega"].includes(kind) || !z.iso.date().safeParse(day).success || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return false;
+  const { error } = await db.rpc("schedule_calendar_movement", {source, movement_kind: kind, on_day: day, new_time: time, previous_time: previous});
+  return !error;
 }

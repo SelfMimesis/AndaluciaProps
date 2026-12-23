@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("Proyectos conserva una sola línea al entrar y al pasar el puntero", async ({page, isMobile}) => {
-  await page.goto("/portfolio");
+test("Nosotros conserva una sola línea al entrar y al pasar el puntero", async ({page, isMobile}) => {
+  await page.goto("/nosotros");
   if (isMobile) await page.getByRole("button", {name: "Abrir navegación"}).click();
-  const active = page.locator("header a[aria-current=page]:visible").filter({hasText: "Proyectos"});
+  const active = page.locator("header a[aria-current=page]:visible").filter({hasText: "Nosotros"});
   const label = active.locator("[data-ink-label]");
   for (const hover of [false, true]) {
     if (hover) await active.hover();

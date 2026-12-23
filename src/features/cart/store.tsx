@@ -17,6 +17,8 @@ const line = z.object({
 export type Line = z.infer<typeof line>;
 const datedLine = line.extend({
   key: z.string().optional(),
+  pickup_time: z.string().optional(),
+  due_time: z.string().optional(),
   pickup: z.string().optional(),
   due: z.string().optional(),
 });
@@ -27,7 +29,6 @@ const selection = z
     due: z.string().optional(),
     notes: z.string(),
     production: z.string(),
-    transport: z.boolean(),
     submission: z.string(),
   })
   .transform(({ pickup, due, items, ...details }) => ({
@@ -44,7 +45,6 @@ const initial: Cart = {
   items: [],
   notes: "",
   production: "",
-  transport: false,
   submission: "",
 };
 const CartContext = createContext<{

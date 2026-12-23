@@ -1,7 +1,7 @@
 import Embedded from "embedded-postgres";
 import { randomBytes, createHmac } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
-import { promisify } from "node:util";
+import { parseEnv, promisify } from "node:util";
 import { createServer, request as httpRequest } from "node:http";
 import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -10,7 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { migrate } from "./migrate.mjs";
 import { localReminders } from "../calendar-reminders.mjs";
 import { composeAuth } from "./docker-auth.mjs";
-import { root, envPath, host, ports, base, media, inbox, dockerAuth, protectWorkspace } from "./config.mjs";
+import { root, envPath, host, ports, base, media, inbox, dockerAuth, nativePrograms, protectWorkspace, testing } from "./config.mjs";
 const tools = path.resolve(".tools/native-stack");
 const children = [];
 let pg,
@@ -92,7 +92,7 @@ async function main() {
       { flag: "wx", mode: 0o600 },
     );
   const secrets = JSON.parse(await readFile(secretsFile, "utf8"));
-  for (const name of [...(dockerAuth ? [] : ["auth.exe"]), "rest/postgrest.exe", "mailpit.exe"])
+  for (const name of nativePrograms)
     await access(path.join(tools, name));
   const dir = path.join(root, "postgres");
   pg = new Embedded({
@@ -107,7 +107,11 @@ async function main() {
     onError: () => {},
   });
   if (!existsSync(path.join(dir, "PG_VERSION"))) await pg.initialise();
-  await pg.start();
+  await pg.start().catch((error) => {
+    throw error ?? new Error(
+      `PostgreSQL no ha arrancado en ${host}:${ports.db}. Comprueba si el puerto está ocupado o reservado por Windows.`,
+    );
+  });
   db = pg.getPgClient();
   await db.connect();
   const uri = (who, pwd) =>
@@ -264,10 +268,21 @@ async function main() {
   await new Promise((resolve, reject) =>
     gateway.once("error", reject).listen(ports.gateway, host, resolve),
   );
+  const restEnv = {
+    PGRST_DB_URI: uri("authenticator", secrets.rest),
+    PGRST_LOG_LEVEL: "warn",
+    PGRST_DB_SCHEMAS: "public",
+    PGRST_DB_ANON_ROLE: "anon",
+    PGRST_JWT_SECRET: secrets.jwt,
+    PGRST_DB_EXTRA_SEARCH_PATH: "public,extensions",
+  };
   if (dockerAuth) {
     const dockerHost = "host.docker.internal";
     const env = {
       ...authEnv,
+      ...restEnv,
+      REST_PORT: String(ports.rest),
+      PGRST_DB_URI: restEnv.PGRST_DB_URI.replace("@" + host + ":", "@" + dockerHost + ":"),
       DATABASE_URL: authEnv.DATABASE_URL.replace("@" + host + ":", "@" + dockerHost + ":"),
       GOTRUE_SMTP_HOST: dockerHost,
       GOTRUE_MAILER_TEMPLATES_CONFIRMATION: authEnv.GOTRUE_MAILER_TEMPLATES_CONFIRMATION.replace(host, dockerHost),
@@ -280,7 +295,7 @@ async function main() {
       }).catch(() => undefined);
       if (authAvailable && live?.ok) return;
       authAvailable = false;
-      await composeAuth(env, ["up", "--detach", "--wait", "--wait-timeout", "40"]);
+      await composeAuth(env, ["up", "--detach", "--wait", "--wait-timeout", "40", "auth"]);
       if (!ending) authAvailable = true;
     }
     const refreshAuth = () => {
@@ -293,6 +308,11 @@ async function main() {
       await update;
       await composeAuth(env, ["down", "--timeout", "4"]).catch(() => {});
     };
+    try {
+      await composeAuth(env, ["up", "--detach", "rest"]);
+    } catch {
+      throw Error("No se pudo iniciar PostgREST en Docker. Comprueba que Docker Desktop esté en marcha y vuelve a abrir iniciar.cmd.");
+    }
     const initialized = (await db.query("select to_regclass('auth.users') as existing")).rows[0].existing;
     if (initialized) {
       void refreshAuth().then(() => {
@@ -309,15 +329,10 @@ async function main() {
     await wait(base + "/auth/v1/health");
   }
   await migrate(db, media);
-  launch(path.join(tools, "rest/postgrest.exe"), [], {
-    PGRST_DB_URI: uri("authenticator", secrets.rest),
-    PGRST_LOG_LEVEL: "warn",
-    PGRST_DB_SCHEMAS: "public",
-    PGRST_DB_ANON_ROLE: "anon",
-    PGRST_JWT_SECRET: secrets.jwt,
+  if (!dockerAuth) launch(path.join(tools, "rest/postgrest.exe"), [], {
+    ...restEnv,
     PGRST_SERVER_HOST: host,
     PGRST_SERVER_PORT: String(ports.rest),
-    PGRST_DB_EXTRA_SEARCH_PATH: "public,extensions",
   });
   await wait(base + "/rest/v1/");
   const anon = sign(secrets.jwt, "anon");
@@ -352,7 +367,12 @@ async function main() {
     if (ending || delivering) return;
     delivering = true;
     try {
-      const { failed } = await localReminders(pg, inbox, mailAuth);
+      const mailSettings = testing ? {} : parseEnv(await readFile(envPath, "utf8"));
+      const ownerMail = testing ? {} : {
+        token: process.env.RESEND_API_KEY || mailSettings.RESEND_API_KEY,
+        from: process.env.MAIL_FROM || mailSettings.MAIL_FROM,
+      };
+      const { failed } = await localReminders(pg, inbox, mailAuth, ownerMail);
       if (failed) console.warn("Hay avisos del almacén pendientes de reintento.");
     } catch {
       if (!ending) console.warn("No se pudieron consultar los avisos del calendario.");

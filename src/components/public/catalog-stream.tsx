@@ -9,14 +9,81 @@ import {
   type ReactNode,
 } from "react";
 import { ProductCard, type CatalogCardProduct } from "./cards";
+import { CatalogSkeletonCards } from "./page-skeleton";
 import { type Query, catalogUrl } from "@/features/catalog/model";
 import s from "./catalog.module.css";
 
-type Batch = { cards: CatalogCardProduct[]; more: boolean };
+type Batch = { cards: (CatalogCardProduct & { page: number })[]; more: boolean };
 type CatalogResponse = { products: CatalogCardProduct[]; more: boolean };
 type Stream = Batch & { page: number };
 // Retain the most recent list so returning from a product can restore its scroll position.
 let recent: { identity: string; stream: Stream } | undefined;
+
+function useCatalogGrid() {
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = grid.current;
+    if (!root) return;
+    let timer: number;
+    const moving = () => {
+      if (!root.hasAttribute("data-scrolling")) root.setAttribute("data-scrolling", "");
+      clearTimeout(timer);
+      timer = window.setTimeout(() => root.removeAttribute("data-scrolling"), 150);
+    };
+    window.addEventListener("scroll", moving, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", moving);
+      clearTimeout(timer);
+      root.removeAttribute("data-scrolling");
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = grid.current;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (!root || !window.IntersectionObserver || connection?.saveData) return;
+    // Prepare the actual thumbnails. Never retain a second decoded copy or a full batch.
+    const pending = new Set<HTMLImageElement>();
+    let active = 0;
+    const drain = () => {
+      for (const image of pending) {
+        if (active >= 4) break;
+        pending.delete(image);
+        near.unobserve(image);
+        if (!image.isConnected || image.complete) continue;
+        image.loading = "eager";
+        active++;
+        const done = () => { active--; drain(); };
+        image.decode().then(done, done);
+      }
+    };
+    const near = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const image = entry.target as HTMLImageElement;
+        if (entry.isIntersecting) pending.add(image);
+        else pending.delete(image);
+      }
+      drain();
+    }, { rootMargin: `0px 0px ${Math.min(innerHeight, 1200)}px` });
+    const watch = (node: Element) => {
+      node.querySelectorAll<HTMLImageElement>(".productphoto img").forEach(image => {
+        if (!image.complete) near.observe(image);
+      });
+    };
+    watch(root);
+    const batches = new MutationObserver(records => {
+      for (const record of records)
+        for (const node of record.addedNodes) if (node instanceof Element) watch(node);
+    });
+    batches.observe(root, { childList: true });
+    return () => {
+      batches.disconnect();
+      near.disconnect();
+      pending.clear();
+    };
+  }, []);
+  return grid;
+}
 
 export function CatalogStream({
   children,
@@ -36,6 +103,7 @@ export function CatalogStream({
   more: boolean;
 }) {
   const identity = JSON.stringify([url, ids, more]);
+  const grid = useCatalogGrid();
   const [stream, setStream] = useState<Stream>(() =>
     recent?.identity === identity
       ? recent.stream
@@ -92,7 +160,7 @@ export function CatalogStream({
         more: batch.more,
         cards: [
           ...stream.cards,
-          ...batch.products.filter((item) => !seen.has(item.id)),
+          ...batch.products.filter((item) => !seen.has(item.id)).map(item => ({ ...item, page })),
         ],
       };
       recent = { identity, stream: updated };
@@ -119,7 +187,7 @@ export function CatalogStream({
       ([entry]) => {
         if (entry.isIntersecting) void next();
       },
-      { rootMargin: `0px 0px ${Math.round(innerHeight * 0.75)}px` },
+      { rootMargin: `0px 0px ${innerHeight}px` },
     );
     observer.observe(sentinel.current);
     const ahead = new IntersectionObserver(
@@ -136,16 +204,17 @@ export function CatalogStream({
   }, [next, status, stream.more, stream.page, prepare]);
   return (
     <>
-      <div className={s.grid}>
+      <div className={s.grid} ref={grid} data-catalog-grid="">
         {children}
         {stream.cards.map((item) => (
           <ProductCard
             key={item.id}
             product={item}
-            query={query}
+            query={{ ...query, page: item.page }}
             localMedia={localMedia}
           />
         ))}
+        {status === "loading" && <CatalogSkeletonCards count={6} />}
       </div>
       {stream.more && (
         <div

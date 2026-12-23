@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { day, labels } from "@/features/rental/presentation";
+import { day } from "@/features/rental/presentation";
+import { StatusBadge } from "@/components/rental/status-badge";
 import type { RentalGroups } from "@/features/calendar/rentals";
 import type { CalendarProduct } from "@/features/calendar/model";
 import { useEffect, useState } from "react";
@@ -125,8 +126,9 @@ export function CalendarRentals({
           {g.email && <small>{g.email}</small>}
           {g.entries.map((r) => (
             <article key={r.id} className="desk-section">
-              <span className="desk-badge">{labels[r.status]}</span>{" "}
+              <StatusBadge status={r.status} />{" "}
               <strong>Reserva · {r.id.slice(0, 8)}</strong>
+              {!g.email && r.email && <div dir="auto" translate="no">{r.email}</div>}
               {r.items.map((i) => (
                 <p key={[i.product_id, i.pickup, i.due].join("/")}>
                   <span className="piece-name" title={i.name}>{i.quantity} × {i.name}</span>

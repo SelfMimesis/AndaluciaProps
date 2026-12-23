@@ -156,7 +156,11 @@ export function CalendarEditor({
             Tipo
             <select
               value={d.kind}
-              onChange={(e) => change("kind", e.target.value as Kind)}
+              onChange={(e) => {
+                const kind = e.target.value as Kind;
+                if (kind !== "evento" && d.all_day) toggleDay(false);
+                change("kind", kind);
+              }}
             >
               {Object.entries(kinds).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -216,6 +220,7 @@ export function CalendarEditor({
           <label className="cal-check cal-wide">
             <input
               type="checkbox"
+              disabled={d.kind !== "evento" && !d.all_day}
               checked={d.all_day}
               onChange={(e) => toggleDay(e.target.checked)}
             />

@@ -42,12 +42,16 @@ export async function GET(
   )
     return reply(null, 400);
   try {
-    if (!configured) {
+    if (!configured || process.env.AP_REVISION_LIVE === "1") {
       if (!(await getProduct(slug))) return reply(null, 404);
       return reply(
         days
           .filter((day) => day >= today)
-          .map((day) => ({ day, state: "unknown" })),
+          .map((day) => ({
+            day,
+            state: process.env.AP_REVISION_LIVE !== "1" && units === 1
+              ? "available" : "unknown",
+          })),
       );
     }
     const db = publicDatabase();

@@ -62,6 +62,10 @@
 .account svg:last-child {
   margin-inline-start: auto;
 }
+.account :global(.activity-count) {
+  background: var(--almond);
+  color: var(--green);
+}
 .account:hover {
   background: #294436;
 }
@@ -69,8 +73,8 @@
   display: flex;
   align-items: center;
   min-height: 44px;
-  font: 500 clamp(23px, 4vw, 32px)/1.15 var(--sans);
-  letter-spacing: -0.035em;
+  font: 500 clamp(23px, 4vw, 32px)/1.15 var(--sans-large);
+  letter-spacing: var(--text-tracking);
   text-transform: uppercase;
 }
 .bottom {
@@ -97,7 +101,7 @@
 .search {
   display: flex;
   align-items: center;
-  border-block: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
   margin-top: 14px;
 }
 .search input {
@@ -107,7 +111,10 @@
   background: transparent;
   color: inherit;
   padding: 10px 2px;
+  font: 400 22px/1.25 var(--serif);
 }
+.search:focus-within { border-color: var(--olive); }
+.search input::placeholder { color: #58675c; text-indent: .28em; }
 .utilities {
   display: flex;
   gap: 20px;

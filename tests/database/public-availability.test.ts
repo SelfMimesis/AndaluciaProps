@@ -19,8 +19,16 @@ describe("Calendario de una pieza publicada", () => {
         select booking.id,p.id,2,'2096-01-30','2096-02-02' from booking,products p where p.slug='ensayo';
       insert into inventory_blocks(product_id,quantity,starts_on,ends_on,reason,active)
         select id,1,'2096-02-01','2096-02-01','Prueba aislada',true from products where slug='ensayo';
+      with booking as (
+        insert into reservations(pickup,due,channel,status)
+        values ('2096-03-10','2096-03-12','ensayo','confirmed'),
+               ('2096-03-20','2096-03-21','ensayo','cancelled') returning id,pickup,due
+      )
+      insert into reservation_items(reservation_id,product_id,quantity,starts_on,ends_on,pickup,due)
+        select b.id,p.id,1,b.pickup,b.due,b.pickup,b.due from booking b,products p where p.slug in ('pendiente','sin-ficha');
       update products set tags=array['etiqueta privada'] where slug='borrador';
       update products set tags=array['ensayo público'] where slug='ensayo';
+      update products set tags=array['sin recuento'] where slug='sin-ficha';
       set role anon;
     `);
   });
@@ -37,7 +45,7 @@ describe("Calendario de una pieza publicada", () => {
     const options = await db.query<{ tags: string[] }>(
       "select catalog_filter_options()->'tags' tags",
     );
-    expect(options.rows[0].tags).toEqual(["ensayo público"]);
+    expect(options.rows[0].tags).toEqual(["ensayo público", "sin recuento"]);
   });
   afterAll(async () => {
     if (db) await db.close();
@@ -74,11 +82,27 @@ describe("Calendario de una pieza publicada", () => {
       { day: "2096-01-29", state: "unavailable" },
     ]);
   });
-  it("distingue el stock sin verificar y el cero real, y oculta borradores", async () => {
-    for (const slug of ["pendiente", "sin-ficha"])
+  it("ofrece una unidad en días libres, cuenta compromisos reales y conserva el recuento privado", async () => {
+    for (const slug of ["pendiente", "sin-ficha"]) {
       expect((await read(slug, "2096-02-29", "2096-02-29", 1))[0].state).toBe(
+        "available",
+      );
+      expect((await read(slug, "2096-02-29", "2096-02-29", 2))[0].state).toBe(
         "unknown",
       );
+      expect((await read(slug, "2096-03-09", "2096-03-14", 1, false))[0].state).toBe("unavailable");
+      expect((await read(slug, "2096-03-11", "2096-03-11", 1))[0].state).toBe("unavailable");
+      expect((await read(slug, "2096-03-20", "2096-03-21", 1, false))[0].state).toBe("available");
+    }
+    for (const [from, to, total] of [["2096-03-20", "2096-03-21", 1], ["2096-03-09", "2096-03-12", 0]] as const) {
+      const catalog = await db.query<{total: number}>(
+        "select (browse_catalog('','','{}',array['sin recuento'],'recent',1,5,$1,$2)->>'total')::int total",
+        [from, to],
+      );
+      expect(catalog.rows[0].total).toBe(total);
+    }
+  });
+  it("respeta el cero real, oculta borradores y rechaza consultas no válidas", async () => {
     expect((await read("cero", "2096-02-29", "2096-02-29", 1))[0].state).toBe(
       "unavailable",
     );

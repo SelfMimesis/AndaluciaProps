@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "imports": {
+    "#identity-view": {
+      "development": "./viewer.development.tsx",
+      "default": "./viewer.production.tsx"
+    }
+  }
+}

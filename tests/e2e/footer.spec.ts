@@ -1,4 +1,104 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
+
+test("la franja verde queda detrás del cristal interior y sale de la vista al bajar", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const bar = page.locator(".site-header .mainnav");
+  const band = page.locator("#inicio-pagina");
+  for (const route of ["/nosotros", "/contacto", "/seleccion", "/catalogo"]) {
+    await page.goto(route);
+    await expect(bar).toHaveCSS("backdrop-filter", "blur(16px)");
+    const underlay = await band.evaluate(el => {
+      const style = getComputedStyle(el, "::after");
+      return { color: style.backgroundColor, height: parseFloat(style.height) };
+    });
+    expect(underlay.color).toBe("rgb(32, 54, 42)");
+    expect(underlay.height).toBe((await bar.boundingBox())!.height);
+  }
+  const sample = async () => {
+    const pixel = await sharp(await page.screenshot({ scale: "css" }))
+      .extract({ left: 8, top: 26, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+    return pixel[1];
+  };
+  const top = await sample();
+  await page.evaluate(() => window.scrollTo({ top: 320, behavior: "instant" }));
+  expect(await band.evaluate(el => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el, "::after").height))).toBeLessThan(0);
+  expect((await bar.boundingBox())!.y).toBe(0);
+  expect(await sample() - top).toBeGreaterThan(15);
+  await page.goto("/");
+  expect(await band.evaluate(el => getComputedStyle(el, "::after").content)).toBe("none");
+});
+
+test.skip("la cabecera de los talleres pasa del verde al vídeo sin mostrar el papel", async ({ page, isMobile }) => {
+  await page.addInitScript(() => sessionStorage.setItem("ap-brand-entrance", "1"));
+  for (const route of ["/decorados", "/vestuario"]) {
+    await page.goto(route);
+    const track = page.locator("[data-film-track]");
+    await expect(track.locator("[data-film-stage]")).toHaveAttribute("data-ready", "");
+    await page.evaluate(() => document.fonts.ready);
+    if (!isMobile) await expect(track).toHaveAttribute("data-pinned");
+    const distance = await track.evaluate(el => el.getBoundingClientRect().height - el.querySelector("header")!.getBoundingClientRect().height);
+    const height = await page.locator(".site-header").evaluate(el => el.getBoundingClientRect().height);
+    const sample = async (top: number) => {
+      await page.evaluate(y => window.scrollTo({ top: y, behavior: "instant" }), top);
+      // The side margin shows the glass without text, icons or outlines.
+      const clip = { x: 8, y: Math.floor(height / 2), width: 1, height: 1 };
+      return [...await sharp(await page.screenshot({ clip, scale: "css" })).removeAlpha().raw().toBuffer()];
+    };
+    const green = await sample(0);
+    expect(green).toEqual([32, 54, 42]);
+    if (distance > 0) {
+      expect(await sample(height / 2)).toEqual(green);
+      expect(await sample(distance / 2)).toEqual(green);
+      expect(await sample(Math.floor(distance))).toEqual(green);
+    }
+    const overlay = await sample(distance + height + 10);
+    expect(overlay).not.toEqual(green);
+    expect(overlay[0]).toBeLessThan(45);
+    await expect(page.locator(".mainnav")).toHaveCSS("backdrop-filter", "blur(16px)");
+    expect(await sample(Math.floor(distance / 2))).toEqual(green);
+  }
+});
+
+test("el cristal es continuo al pasar por las categorías desplegadas", async ({ page, isMobile }) => {
+  test.skip(isMobile, "El desplegable horizontal pertenece al menú de escritorio.");
+  await page.goto("/catalogo");
+  const header = page.getByRole("banner");
+  const toggle = header.getByRole("button", { name: "Catálogo", exact: true });
+  await toggle.press("Enter");
+  const category = header.locator(".menulinks a:visible").nth(1);
+  await category.hover();
+  await expect(header.locator(".navdrop")).toHaveCSS("backdrop-filter", "blur(16px)");
+  await expect(category).toHaveCSS("background-size", "100% 1px");
+  const edge = await header.locator(".mainnav").evaluate(el => Math.round(el.getBoundingClientRect().bottom));
+  // Sample the empty side margin across the join, clear of text and focus rings.
+  const strip = await sharp(await page.screenshot({ scale: "css" }))
+    .extract({ left: 8, top: edge - 20, width: 1, height: 40 }).removeAlpha().raw().toBuffer();
+  const jumps = strip.subarray(3).map((value, i) => Math.abs(value - strip[i]));
+  expect(Math.max(...jumps)).toBeLessThanOrEqual(3);
+  await toggle.click();
+  await expect(category).toHaveCount(0);
+});
+
+test("Mi selección une la cabecera al borde del pie aunque el pie no quepa entero", async ({ page }) => {
+  await page.goto("/seleccion");
+  const header = page.getByRole("banner");
+  const footer = page.locator("#pie-de-pagina");
+  await footer.evaluate(el => {
+    el.style.minHeight = "120vh";
+    window.scrollBy({ top: el.getBoundingClientRect().top - document.querySelector(".site-header")!.getBoundingClientRect().bottom - 1, behavior: "instant" });
+  });
+  await expect(header).toHaveAttribute("data-over-footer", "");
+  const edge = await header.evaluate(el => Math.round(el.getBoundingClientRect().bottom));
+  await expect.poll(async () => {
+    const strip = await sharp(await page.screenshot({ scale: "css" }))
+      .extract({ left: 8, top: edge - 2, width: 1, height: 9 }).removeAlpha().raw().toBuffer();
+    const footerColor = strip.subarray(-3);
+    return Math.max(...strip.map((channel, i) => Math.abs(channel - footerColor[i % 3])));
+  }).toBeLessThanOrEqual(3); // Allow subpixel antialiasing against the same green.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(header).not.toHaveAttribute("data-over-footer", "");
+});
 
 test("el enlace directo al pie alinea el directorio, la firma y los créditos", async ({
   page,
@@ -10,7 +110,7 @@ test("el enlace directo al pie alinea el directorio, la firma y los créditos", 
     "",
   );
   const menu = footer.getByRole("navigation", { name: "Menú" });
-  await expect(menu.getByRole("link")).toHaveCount(3);
+  await expect(menu.getByRole("link")).toHaveText(["Catálogo", "Nosotros", "Novedades", "Instagram"]);
   await expect(footer.getByRole("link", { name: "Novedades" })).toHaveAttribute(
     "href",
     "/novedades",
@@ -18,40 +118,41 @@ test("el enlace directo al pie alinea el directorio, la firma y los créditos", 
   await expect(
     footer.getByRole("link", { name: "Contacto y visitas al almacén" }),
   ).toHaveAttribute("href", "/contacto");
-  const layout = await footer.evaluate((el) => {
-    const top = (element: Element) =>
-      element.getBoundingClientRect().top / window.innerHeight;
-    const [menu, news, contact] = el.firstElementChild!.children;
-    return {
-      desktop: matchMedia("(min-width: 851px) and (min-height: 501px)").matches,
-      menu: top(menu),
-      news: top(news),
-      contact: top(contact),
-      marquee: top(el.querySelector("[data-visible]")!),
-      credits: top(el.lastElementChild!),
-    };
+  const contact = footer.locator('a[href="/contacto"]');
+  const contactBox = await contact.boundingBox();
+  const menuBox = await menu.boundingBox();
+  const edges = await footer.evaluate((el) => {
+    const grid = el.firstElementChild!.getBoundingClientRect();
+    const brand = document.querySelector(".header-brand")!.getBoundingClientRect();
+    const control = document.querySelector(
+      matchMedia("(max-width: 960px)").matches ? ".mobile-menu" : ".mainnav .bag",
+    )!.getBoundingClientRect();
+    return [Math.abs(grid.left - brand.left), Math.abs(grid.right - control.right)];
   });
-  expect(layout.menu).toBeCloseTo(layout.news, 2);
-  if (layout.desktop) {
-    expect(layout.menu).toBeCloseTo(0.25, 1);
-    expect(layout.contact).toBeCloseTo(layout.menu, 2);
-    expect(layout.marquee).toBeGreaterThan(0.55);
-    expect(layout.marquee).toBeLessThan(0.6);
-    expect(layout.credits).toBeGreaterThan(0.85);
+  expect(Math.max(...edges)).toBeLessThanOrEqual(1);
+  await expect(footer.locator('a[href="#inicio-pagina"]')).toHaveCSS("color", "rgb(233, 217, 194)");
+  expect(contactBox).toBeTruthy();
+  expect(menuBox).toBeTruthy();
+  if (page.viewportSize()!.width > 750) {
+    expect(menuBox!.x).toBeGreaterThan(contactBox!.x + contactBox!.width);
   } else {
-    expect(layout.contact).toBeGreaterThan(layout.menu);
-    expect(layout.marquee).toBeGreaterThan(layout.contact);
+    expect(menuBox!.y).toBeGreaterThan(contactBox!.y);
   }
+  await expect(menu.getByRole("link", { name: "Instagram" })).toBeVisible();
+
 });
 
 test("el pie encaja bajo la cabecera y la firma recorre el ancho con su botijo", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const asset = page.waitForResponse((response) =>
-    response.url().endsWith("/marca/botijo-blanco.json"),
-  );
+  const mobile = page.viewportSize()!.width <= 750;
+  const asset = page.waitForResponse(response => response.url().endsWith(
+    mobile ? "/marca/botijo-blanco-giro.webp" : "/marca/botijo-blanco.json",
+  ));
   await page.goto("/");
+  const poseOfHeader = () => page.locator(".header-botijo mask").innerHTML();
+  const initialHeaderPose = await poseOfHeader();
   const footer = page.getByRole("contentinfo", { name: "Andalucía Props" });
   const header = page.getByRole("banner");
   const bar = header.locator(".mainnav");
@@ -72,6 +173,7 @@ test("el pie encaja bajo la cabecera y la firma recorre el ancho con su botijo",
     }),
   );
   await expect(header).toHaveAttribute("data-over-footer", "");
+  await expect.poll(poseOfHeader).toBe(initialHeaderPose);
   const principal = header.locator('nav[aria-label="Principal"]');
   await expect(principal).toBeHidden();
   await expect(principal).toHaveCSS("filter", "blur(6px)");
@@ -109,7 +211,7 @@ test("el pie encaja bajo la cabecera y la firma recorre el ancho con su botijo",
   } else {
     await header.getByRole("button", { name: "Buscar en el catálogo" }).click();
     await expect(
-      header.getByRole("textbox", { name: "Buscar piezas" }),
+      header.getByRole("textbox", { name: "Nombre, material o estilo" }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
   }
@@ -122,17 +224,20 @@ test("el pie encaja bajo la cabecera y la firma recorre el ancho con su botijo",
   ).toHaveAttribute("href", "/admin");
   const marquee = footer.locator("[aria-hidden='true'][data-visible]");
   await expect(marquee).toHaveAttribute("data-visible", "true");
-  await expect(marquee).toHaveAttribute("data-ready", "");
-  const drawing = await (await asset).json();
-  expect(drawing).toMatchObject({ fr: 24, ip: 0, op: 69 });
-  expect(
-    new Set(
-      drawing.layers.map((layer: { shapes: unknown[] }) =>
-        JSON.stringify(layer.shapes),
-      ),
-    ).size,
-  ).toBe(69);
-  await expect(footer.getByRole("button")).toHaveCount(0);
+  expect((await asset).ok()).toBe(true);
+  if (!mobile) {
+    await expect(marquee).toHaveAttribute("data-ready", "");
+    const drawing = await (await asset).json();
+    expect(drawing).toMatchObject({ fr: 24, ip: 0, op: 69 });
+    expect(
+      new Set(
+        drawing.layers.map((layer: { shapes: unknown[] }) =>
+          JSON.stringify(layer.shapes),
+        ),
+      ).size,
+    ).toBe(69);
+  }
+  await expect(footer.getByRole("button", { name: "Configurar cookies" })).toBeVisible();
   const position = () =>
     marquee
       .locator(".wordmark")
@@ -152,25 +257,37 @@ test("el pie encaja bajo la cabecera y la firma recorre el ancho con su botijo",
   const first = await position();
   expect(first.gap).toBeGreaterThan(0);
   expect(Math.abs(first.gap - first.gapToNext)).toBeLessThan(0.1);
-  const pose = () =>
-    marquee.evaluate((element) =>
-      Array.from(element.querySelectorAll("svg[id] path"))
-        .filter((p) => !p.closest('defs, [style*="display: none"]'))
-        .map((p) => p.getAttribute("d"))
-        .join(""),
+  if (!mobile) {
+    const pose = () =>
+      marquee.evaluate((element) =>
+        Array.from(element.querySelectorAll("svg[id] path"))
+          .filter((p) => !p.closest('defs, [style*="display: none"]'))
+          .map((p) => p.getAttribute("d"))
+          .join(""),
+      );
+    const originalPose = await pose();
+    expect(originalPose).toContain("C");
+    const repeatedDrawing = marquee.locator("[data-botijo-copy]").first();
+    await expect(repeatedDrawing).toHaveAttribute("d", /C/);
+    const initialOutline = await repeatedDrawing.getAttribute("d");
+    await expect.poll(() => repeatedDrawing.getAttribute("d")).not.toBe(initialOutline);
+    await expect(marquee.locator("svg[id] path:visible").first()).toHaveCSS(
+      "fill",
+      "rgb(255, 255, 255)",
     );
-  const originalPose = await pose();
-  expect(originalPose).toContain("C");
-  await expect(marquee.locator("svg[id] path:visible").first()).toHaveCSS(
-    "fill",
-    "rgb(255, 255, 255)",
-  );
-  await expect
-    .poll(async () => {
-      const next = await pose();
-      return next.includes("C") && next !== originalPose;
-    })
-    .toBe(true);
+    await expect
+      .poll(async () => {
+        const next = await pose();
+        return next.includes("C") && next !== originalPose;
+      })
+      .toBe(true);
+  } else {
+    const jug = marquee.locator(".wordmark").first().locator("xpath=preceding-sibling::*");
+    await expect(jug).toHaveCSS("background-image", /botijo-blanco-giro\.webp/);
+    const frame = () => jug.evaluate(el => getComputedStyle(el).backgroundPositionX);
+    const initial = await frame();
+    await expect.poll(frame).not.toBe(initial);
+  }
   await expect.poll(async () => (await position()).x).toBeLessThan(first.x - 2);
   expect((await position()).gap).toBeCloseTo(first.gap, 1);
   expect(
@@ -226,6 +343,34 @@ test("el pie encaja bajo la cabecera y la firma recorre el ancho con su botijo",
   }
 });
 
+test("al pasar de escritorio a móvil gira la copia visible del botijo", async ({page, isMobile}) => {
+  test.skip(isMobile, "Esta transición empieza en escritorio");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#pie-de-pagina");
+  const band = page.locator("footer [data-visible]");
+  await expect(band).toHaveAttribute("data-ready", "");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setDeviceMetricsOverride", {
+    width: 390, height: 844, deviceScaleFactor: 2, mobile: true,
+  });
+  await band.scrollIntoViewIfNeeded();
+  await expect(band).toHaveAttribute("data-visible", "true");
+  const copy = band.locator("[data-botijo-copy]").first().locator("xpath=../..");
+  await expect(copy).toHaveCSS("background-image", /botijo-blanco-giro\.webp/);
+  // Hold only the travelling wordmark still so that a change in pixels measures rotation.
+  await band.evaluate(el => {
+    const travel = el.firstElementChild!.getAnimations()[0];
+    travel.pause();
+    travel.currentTime = 18000;
+  });
+  await expect(copy).toBeInViewport({ratio: .95});
+  const frame = () => copy.screenshot({ scale: "css" });
+  const first = await frame();
+  await expect.poll(async () => !(await frame()).equals(first)).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(band.locator(".wordmark:visible")).toHaveCount(1);
+});
+
 test("el botijo conserva las líneas blancas con movimiento reducido o sin conexión al Lottie", async ({
   page,
 }) => {
@@ -258,6 +403,11 @@ test("el botijo conserva las líneas blancas con movimiento reducido o sin conex
   expect(bellyIsClear).toBe(true);
   expect(requests).toBe(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (page.viewportSize()!.width <= 750) {
+    await expect(jug).toHaveCSS("background-image", /botijo-blanco-giro\.webp/);
+    expect(requests).toBe(0);
+    return;
+  }
   await expect.poll(() => requests).toBe(1);
   await expect(band).not.toHaveAttribute("data-ready", "");
   await expect(jug).toHaveCSS("background-image", /botijo-blanco\.svg/);

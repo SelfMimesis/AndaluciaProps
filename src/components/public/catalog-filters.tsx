@@ -197,8 +197,7 @@ export function DateFilter({ q }: { q: Query }) {
         />
       </label>
       <small>
-        Piezas con al menos una unidad verificada disponible durante todo el
-        periodo.
+        Piezas disponibles durante todo el periodo.
       </small>
       <button type="submit">Aplicar fechas</button>
     </form>

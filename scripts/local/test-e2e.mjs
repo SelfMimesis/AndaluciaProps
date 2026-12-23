@@ -35,6 +35,9 @@ async function ready(address, child) {
 let stack, web;
 try {
   await access(".next/BUILD_ID");
+  const { routes } = JSON.parse(await readFile(".next/prerender-manifest.json", "utf8"));
+  if (Object.hasOwn(routes, "/admin"))
+    throw Error("El panel está precompilado sin sesión. Vuelve a compilar antes de probar el almacén.");
   if (await responds(url))
     throw Error("El puerto de pruebas 3084 ya está ocupado.");
   if (!(await responds(api + "/rest/v1/"))) {

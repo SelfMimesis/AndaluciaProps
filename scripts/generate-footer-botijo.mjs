@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import sharp from "sharp";
 
 const brand = new URL("../public/marca/", import.meta.url);
 const original = JSON.parse(
@@ -94,3 +95,14 @@ await writeFile(
   new URL("botijo-blanco.svg", brand),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${animation.w} ${animation.h}"><path fill="#fff" fill-rule="evenodd" d="${contours.join(" ")}"/></svg>\n`,
 );
+
+// Keep every pose in the same viewport so the base stays still throughout the turn.
+const width = 192, height = 256;
+const poses = await Promise.all(layers.map(async (layer, frame) => {
+  const d = layer.shapes.filter(shape => shape.ty === "sh").map(shape => svgContour(shape.ks.k)).join(" ");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${animation.w} ${animation.h}"><path fill="white" fill-rule="evenodd" d="${d}"/></svg>`;
+  return { input: await sharp(Buffer.from(svg)).png().toBuffer(), left: frame * width, top: 0 };
+}));
+const strip = await sharp({ create: { width: width * frames, height, channels: 4, background: "#0000" } })
+  .composite(poses).webp({ lossless: true }).toBuffer();
+await writeFile(new URL("botijo-blanco-giro.webp", brand), strip);

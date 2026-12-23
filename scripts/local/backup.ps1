@@ -4,7 +4,7 @@ $instance = Join-Path $root '.local'
 & (Join-Path $PSScriptRoot 'protect-workspace.ps1')
 function Assert-Stopped {
     $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
-    if ($listeners | Where-Object { $_.Port -in 55479,55480,55482,55483,55484,55485 }) {
+    if ($listeners | Where-Object { $_.Port -in 45479,45480,45482,45483,45484,45485,55479,55480,55482,55483,55484,55485 }) {
         throw 'Cierra iniciar.cmd y espera a que se detengan los servicios del almacén.'
     }
     if (Get-CimInstance Win32_Process -Filter "Name='postgres.exe'" |

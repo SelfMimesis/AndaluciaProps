@@ -42,7 +42,7 @@ Si el puerto 3000 ya está ocupado, puedes elegir otro con `pnpm dev --hostname 
 | [Ejemplo de búsqueda por SKU](http://127.0.0.1:3000/catalogo?q=BUTACA-0003) | Encontrar el sillón victoriano de la muestra |
 | [Mi selección](http://127.0.0.1:3000/seleccion) | Ver fotografías, modificar cantidades, indicar fechas y preparar los datos de producción |
 | [Nosotros](http://127.0.0.1:3000/nosotros) | Conocer a Sergio, Nuria y Vanesa y consultar los servicios de alquiler, ambientación y construcción |
-| [Proyectos](http://127.0.0.1:3000/portfolio) | Explorar seis escenas del archivo original y ampliar sus fotografías. Con Supabase aparecen también los proyectos publicados |
+| [Proyectos dentro de Nosotros](http://127.0.0.1:3000/nosotros#proyectos) | Recorrer seis escenas del archivo original y ampliar sus fotografías. Con Supabase aparecen también los proyectos publicados |
 | [Contacto](http://127.0.0.1:3000/contacto) | Llamar al equipo, escribir con un dossier, pedir cita para visitar el almacén en Utrera y abrir la ruta en Google Maps |
 | [Novedades](http://127.0.0.1:3000/novedades) | Leer las noticias publicadas por el equipo |
 | [Mi cuenta](http://127.0.0.1:3000/cuenta) | Seguir solicitudes, responder presupuestos y hablar con el almacén |
@@ -56,13 +56,13 @@ Si el puerto 3000 ya está ocupado, puedes elegir otro con `pnpm dev --hostname 
 4. Recarga la página. La selección sigue en ese navegador. También puedes cambiar cantidades o quitar una pieza.
 5. Crea tu cuenta con correo y contraseña, verifica el código recibido y pulsa **Enviar solicitud**. Se abrirá su conversación y el almacén podrá revisarla en el panel. Las existencias solo se comprometen al confirmar una reserva.
 
-La muestra contiene **ocho productos reales, cuatro familias, seis subcategorías y trece fotografías**. Ocho fotografías corresponden a productos, cuatro a categorías y una al portfolio. Las fichas conservan su nombre, SKU y enlace original. En el calendario, **Disponible** indica que hay suficientes unidades para ese día y **Sin disponibilidad** aparece cuando faltan unidades. **Por confirmar** permite solicitar fechas mientras el almacén verifica el recuento. Cada pieza conserva sus fechas. Para alquilar la misma pieza en dos periodos, añádela una vez por periodo.
+La muestra contiene **ocho productos reales, cuatro familias, seis subcategorías y trece fotografías**. Ocho fotografías corresponden a productos, cuatro a categorías y una al portfolio. Las fichas conservan su nombre, SKU y enlace original. En el calendario, **Disponible** permite solicitar una pieza en fechas libres. Con un recuento verificado se comprueban también las cantidades. **Sin disponibilidad** indica que no caben las unidades o hay un bloqueo. **Por confirmar** permite consultar cantidades múltiples pendientes de recuento. Cada pieza conserva sus fechas. Para alquilar la misma pieza en dos periodos, añádela una vez por periodo.
 
 ### Cómo funcionan las páginas del equipo, proyectos y contacto
 
 En **Nosotros**, «Conoce al equipo» lleva a los tres retratos y sus biografías. El apartado de servicios enlaza el alquiler con el catálogo y la construcción a medida con ejemplos del archivo.
 
-En **Proyectos**, pulsa una fotografía para verla completa. Puedes pasar de escena con los botones del visor o las flechas del teclado y cerrar con la cruz o con Escape. Los pies describen el contenido visible de cada imagen. Cuando el equipo publique un proyecto en Supabase, aparecerá con su título, texto y portada por encima del archivo.
+En **Nosotros**, «Ver nuestros proyectos» lleva al archivo. Desliza el carrusel o usa sus flechas para recorrer las escenas. Pulsa una fotografía para verla completa y ciérrala con la cruz o con Escape. Los proyectos publicados desde el panel aparecen con su título, texto y portada encima del archivo.
 
 En **Contacto**, «Pedir cita en la web» crea una solicitud de visita en la cuenta. El equipo acepta la cita y acuerda la hora en la conversación. El teléfono y el correo siguen disponibles para consultas directas. «Cómo llegar» abre Google Maps en el punto del almacén.
 
@@ -76,13 +76,17 @@ En **Panel → Datos de la empresa** puedes cambiar correo, teléfono, direcció
 
 En **Catálogo**, puedes buscar una referencia, abrir una categoría o combinar colores, materiales, estilos y etiquetas. Dos colores amplían la búsqueda a cualquiera de ellos. Al añadir un material o una etiqueta, la pieza debe cumplir también ese criterio. Cada filtro activo se puede quitar por separado. La URL conserva la búsqueda, la ordenación y las fechas para compartirla con producción.
 
-En móvil, **Filtros** abre las opciones junto al listado. **Disponibilidad** muestra las piezas con al menos una unidad verificada durante todo el periodo elegido. Las fechas pasan al calendario de la ficha y al botón **+**. El almacén puede incorporar colores, materiales y etiquetas en **Productos → Editar producto**. Las opciones públicas proceden de las fichas publicadas.
+En móvil, **Filtros** abre las opciones junto al listado. **Disponibilidad** muestra las piezas disponibles durante todo el periodo elegido. Las fechas pasan al calendario de la ficha y al botón **+**. El almacén puede incorporar colores, materiales y etiquetas en **Productos → Editar producto**. Las opciones públicas proceden de las fichas publicadas.
 
 La búsqueda conectada normaliza tildes y mayúsculas, prioriza la referencia exacta y emplea índices de texto completo y trigramas. Los precios y las notas del almacén son privados.
 
 ### Tipografía de los encabezados
 
-Los encabezados usan Instrument Serif en redonda. Los controles y el texto de lectura usan Manrope. Ambas fuentes se sirven desde la aplicación.
+Los encabezados de la web usan Utrera Serif Regular. El logotipo usa Junicode. La maqueta prueba MD UI para lectura y controles, MD UI XS para textos pequeños y MD UI XL para la entradilla y el menú móvil.
+
+Next.js carga las fuentes estáticas Regular e Italic de [Utrera Serif](Utrera-Serif/README.md) desde `Utrera-Serif/woff2/`. Ambas corresponden al peso 400 y tamaño óptico 48 del espécimen. [Licencia OFL](Utrera-Serif/licenses/OFL.txt)
+
+Para probar MD UI en Windows, ejecuta `scripts/local/install-md-ui.ps1 -ArchivePath "ruta\Mass-Driver Trial Fonts.zip"` en PowerShell y vuelve a abrir el almacén. El instalador conserva los OTF originales de las tres variantes en `public/fonts/md-ui/`. Las instalaciones sin este paquete utilizan Manrope.
 
 ## 4. Activar Supabase y entrar en administración
 
@@ -143,19 +147,18 @@ En la lista de productos puedes seleccionar filas de una página y cambiar su es
 | Enviar solicitud | El cliente prepara piezas y fechas, inicia sesión y pulsa **Enviar solicitud**. Puede solicitar transporte |
 | Revisar | En **Solicitudes**, el almacén abre el expediente, comprueba las unidades disponibles por pieza, responde en la conversación y acepta o rechaza |
 | Presupuestar | Tras aceptar la solicitud, introduce el precio por unidad para **todo el periodo**, el transporte, el impuesto y la validez. Los precios desconocidos se completan en ese momento |
-| Responder al presupuesto | El cliente entra en **Mi cuenta**, revisa los importes y acepta o rechaza. Ambas partes pueden imprimir la versión emitida o guardarla en PDF desde el navegador |
-| Confirmar reserva | El almacén pulsa **Confirmar reserva y comprobar stock**. PostgreSQL bloquea las filas de inventario y comprueba todas las unidades. Si alguna falla se conserva la solicitud y se informa del conflicto |
+| Consultar el presupuesto | El cliente puede imprimirlo desde **Mi cuenta** y acordar las condiciones en privado. Las fechas ya están reservadas desde que el almacén pulsó **Aceptar solicitud** |
 | Entregar y devolver | En el expediente, pulsa **Registrar entrega** y después **Registrar devolución**. El **Calendario del equipo** permite consultar días, intervalos y piezas. También se abre desde la ficha del prop |
 
 **Chat privado.** Cada solicitud y cada cita tienen su propia conversación. Los mensajes aparecen en la cuenta del cliente y en el panel, se actualizan con la página abierta y se conservan al salir. La lista de solicitudes muestra el último mensaje.
 
 Los presupuestos anteriores conservan el descuento con el que se emitieron. Los códigos están desactivados para las nuevas solicitudes y presupuestos.
 
-**Existencias.** Las ocho fichas de la muestra se importaron con cantidad desconocida. Para activar sus fechas disponibles, abre la pieza en **Productos → Datos internos del almacén**, indica las unidades físicas, marca **Existencias verificadas para el calendario público** y guarda. Una cantidad verificada de cero muestra todos los días sin disponibilidad. Desmarca la casilla para volver a mostrar «Por confirmar» durante un recuento.
+**Existencias.** Las ocho fichas de la muestra se importaron con cantidad desconocida. Se ofrecen por defecto en fechas libres para solicitar una unidad. Para publicar la disponibilidad de varias unidades, abre **Productos → Datos internos del almacén**, introduce el recuento y marca **Existencias verificadas para el calendario público**. Una cantidad registrada de cero impide ofrecer la pieza.
 
 ### Verificación y avisos opcionales
 
-La selección anónima se guarda en el navegador. Para enviarla, el cliente verifica su correo mediante Supabase Auth. Las plantillas locales muestran el código que debe introducir. En el entorno de Windows, abre la [bandeja local](http://127.0.0.1:55485). Con Docker usa la dirección de pruebas que muestre `supabase status`. En un proyecto alojado, configura las plantillas de confirmación y acceso para incluir el código `{{ .Token }}`.
+La selección anónima se guarda en el navegador. Para enviarla, el cliente verifica su correo mediante Supabase Auth. Las plantillas locales muestran el código que debe introducir. En el entorno de Windows, abre la [bandeja local](http://127.0.0.1:45485). Con Docker usa la dirección de pruebas que muestre `supabase status`. En un proyecto alojado, configura las plantillas de confirmación y acceso para incluir el código `{{ .Token }}`.
 
 La solicitud y sus artículos se guardan juntos. Si falla la conexión durante el envío, repetir la misma solicitud conserva su identificador. En **Mi cuenta** y **Panel → Solicitudes**, cada proyecto reúne sus expedientes. En el **Calendario del equipo**, **Reservas del periodo** agrupa las reservas por proyecto y muestra las piezas que coinciden con el filtro. Dos clientes pueden usar el mismo nombre de proyecto en cuentas independientes. El sistema deja dos avisos en cola, uno para el cliente y otro para el almacén.
 

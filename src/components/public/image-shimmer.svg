@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <style>
+    rect { animation: sweep 1.8s ease-in-out infinite; }
+    @keyframes sweep { to { transform: translateX(170%); } }
+  </style>
+  <defs>
+    <linearGradient id="light">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".5" stop-color="white" stop-opacity=".48"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="-70%" width="70%" height="100%" fill="url(#light)"/>
+</svg>

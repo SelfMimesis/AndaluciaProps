@@ -1,7 +1,9 @@
 "use client";
+import { AppointmentPicker } from "./appointment-picker";
+import { ProjectName } from "./project-name";
 import Image from "next/image";
 import Link from "next/link";
-import { Trash2, ArrowRight } from "lucide-react";
+import { Trash2, ArrowRight, Copy } from "lucide-react";
 import { useRef, useState } from "react";
 import { track } from "@/features/measurement/browser";
 import { useRouter } from "next/navigation";
@@ -21,6 +23,7 @@ export function Cart({
   const router = useRouter();
   const [message, set] = useState(""),
     [busy, wait] = useState(false);
+  const [copyTimes, setCopyTimes] = useState(true);
   const started = useRef(false);
   const completed = useRef("");
   function begin() {
@@ -46,7 +49,8 @@ export function Cart({
         }
       }}>
       <div>
-        {cart.items.map((i) => (
+        <p className="hint">Hora de Madrid</p>
+        {cart.items.map((i, index) => (
           <section key={i.key} className="selection-line" aria-label={i.name}>
             <div className="cartrow">
               {i.image ? (
@@ -94,30 +98,39 @@ export function Cart({
               </button>
             </div>
             <div className="line-dates">
-              {(["pickup", "due"] as const).map((field) => (
-                <label key={field}>
-                  {field === "pickup" ? "Recogida" : "Devolución"}
-                  <input
-                    type="date"
-                    form="rental-checkout"
-                    required
-                    min={
-                      field === "due" && i.pickup ? i.pickup : todayInMadrid()
-                    }
-                    value={i[field]}
-                    onChange={(e) =>
-                      change({
-                        items: cart.items.map((l) =>
-                          l.key === i.key
-                            ? { ...l, [field]: e.target.value }
-                            : l,
-                        ),
-                      })
-                    }
-                  />
-                </label>
+              {(["pickup", "pickup_time", "due", "due_time"] as const).map(field => (
+                <AppointmentPicker key={field}
+                  label={{pickup:"Recogida", pickup_time:"Hora de recogida", due:"Devolución", due_time:"Hora de devolución"}[field]}
+                  type={field.endsWith("_time") ? "time" : "date"}
+                  min={field === "pickup" ? todayInMadrid() : field === "due" ? i.pickup || todayInMadrid() : undefined}
+                  value={i[field] ?? ""}
+                  onChange={value => change({items: cart.items.map(l => l.key === i.key ? {...l, [field]:value} : l)})}
+                />
               ))}
             </div>
+            {index === 0 && cart.items.length > 1 && (
+              <div className="shared-dates" role="group" aria-labelledby="shared-dates-title">
+                <h3 id="shared-dates-title">Aplicar a todas las piezas</h3>
+                <label className="shared-dates-hours">
+                  <input type="checkbox" checked={copyTimes} onChange={e => setCopyTimes(e.target.checked)} />
+                  <span>Copiar también las horas</span>
+                </label>
+                <div className="shared-dates-actions">
+                  {(["pickup", "due"] as const).map(field => {
+                    const clock = field === "pickup" ? "pickup_time" : "due_time";
+                    return (
+                      <button type="button" key={field} disabled={!i[field]}
+                        onClick={() => change({items: cart.items.map(line => ({
+                          ...line, [field]: i[field], ...(copyTimes && i[clock] ? {[clock]: i[clock]} : {}),
+                        }))})}>
+                        <Copy size={15} aria-hidden="true" />
+                        {field === "pickup" ? "Aplicar la fecha de recogida a todas las piezas" : "Aplicar la fecha de devolución a todas las piezas"}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </section>
         ))}
       </div>
@@ -129,6 +142,10 @@ export function Cart({
           begin();
           wait(true);
           try {
+            if (cart.items.some(i => i.pickup === i.due && (i.due_time ?? "") <= (i.pickup_time ?? ""))) {
+              set("La devolución debe ser posterior a la recogida.");
+              return;
+            }
             const result = await submit(cart);
             if (result.id) {
               if (completed.current !== result.id) {
@@ -151,37 +168,10 @@ export function Cart({
         }}
       >
         <h2>Tu proyecto</h2>
-        <label>
-          Nombre del proyecto
-          <input
-            list="project-references"
-            placeholder="Ej. Rodaje en Utrera"
-            value={cart.production}
-            onChange={(e) => change({ production: e.target.value })}
-            maxLength={240}
-            required
-          />
-        </label>
-        <datalist id="project-references">
-          {projects.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-        <p className="hint">
-          Usa el mismo nombre para reunir los alquileres de tu proyecto.
+        <ProjectName projects={projects} value={cart.production} onChange={production => change({ production })} />
+        <p className="project-group-note" id="project-group-note">
+          Si varias personas trabajáis en el mismo proyecto, usad el mismo nombre. El almacén agrupará vuestras peticiones y cada cuenta verá solo las suyas.
         </p>
-        <label>
-          Entrega
-          <select
-            value={cart.transport ? "transport" : "pickup"}
-            onChange={(e) =>
-              change({ transport: e.target.value === "transport" })
-            }
-          >
-            <option value="pickup">Recogida en almacén</option>
-            <option value="transport">Solicitar transporte</option>
-          </select>
-        </label>
         <label>
           Observaciones
           <textarea

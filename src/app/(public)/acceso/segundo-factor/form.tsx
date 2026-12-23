@@ -1,12 +1,20 @@
 "use client";
 
 import { useActionState } from "react";
+import Image from "next/image";
 import { verifyFactor, type FactorState } from "./actions";
 
 export function FactorForm({ enrolled }: { enrolled: boolean }) {
   const [state, action, busy] = useActionState(verifyFactor, {} as FactorState);
   return (
     <form className="stack" action={action}>
+      {state.qr && (
+        <div>
+          <p>Escanea el código QR con tu aplicación de autenticación.</p>
+          <Image unoptimized src={state.qr} alt="QR" width={240} height={240}
+            style={{ display: "block", maxWidth: "100%", height: "auto", padding: 12, background: "white" }} />
+        </div>
+      )}
       {state.secret && (
         <label>
           Clave para tu aplicación de autenticación
@@ -33,10 +41,6 @@ export function FactorForm({ enrolled }: { enrolled: boolean }) {
         </>
       ) : (
         <>
-          <p>
-            Vincula una aplicación de autenticación. Añade la clave como código
-            basado en el tiempo.
-          </p>
           <button
             className="darkbutton"
             name="mode"

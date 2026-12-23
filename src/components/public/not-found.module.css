@@ -22,8 +22,8 @@
 .title {
   margin-block: 0.24em 0.22em;
   max-width: 10ch;
-  font: 400 clamp(4rem, 8vw, 9.5rem)/0.98 var(--font-junicode), Georgia, serif;
-  letter-spacing: -0.045em;
+  font: 400 clamp(4rem, 8vw, 9.5rem)/var(--heading-leading) var(--heading-font);
+  letter-spacing: var(--text-tracking);
   text-wrap: balance;
   overflow-wrap: break-word;
 }

@@ -7,6 +7,7 @@ export type FactorState = {
   message?: string;
   factor?: string;
   secret?: string;
+  qr?: string;
 };
 export async function verifyFactor(
   previous: FactorState,
@@ -37,7 +38,12 @@ export async function verifyFactor(
     });
     if (enrollment.error)
       return { message: "No se pudo iniciar la vinculación." };
-    return { factor: enrollment.data.id, secret: enrollment.data.totp.secret };
+    const { secret, qr_code } = enrollment.data.totp;
+    const prefix = "data:image/svg+xml;utf-8,";
+    const qr = qr_code.startsWith(prefix)
+      ? "data:image/svg+xml;base64," + Buffer.from(qr_code.slice(prefix.length)).toString("base64")
+      : undefined;
+    return { factor: enrollment.data.id, secret, qr };
   }
   const id = existing?.id ?? String(form.get("factor") || "");
   const code = String(form.get("code") || "").trim();

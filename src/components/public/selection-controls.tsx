@@ -145,6 +145,7 @@ function SelectionForm({
   return (
     <form
       className={styles.panel}
+      data-piece={onAdded ? undefined : ""}
       aria-labelledby={title}
       onSubmit={async (e) => {
         e.preventDefault();
@@ -191,7 +192,7 @@ function SelectionForm({
       }}
     >
       <div className={styles.heading}>
-        <h2 id={title}>Disponibilidad</h2>
+        <h2 id={title} hidden={!onAdded}>Disponibilidad</h2>
         <label className={styles.units}>
           Unidades
           <input

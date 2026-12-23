@@ -8,19 +8,11 @@ import { useRouter } from "next/navigation";
 import { normalize, toggleChoice, type Query } from "@/features/catalog/model";
 import s from "./catalog.module.css";
 
-const neutrals = {
-  negro: "#242522",
-  gris: "#83847e",
-  marron: "#785741",
-  arena: "#c5b69d",
-  beige: "#d8cbb7",
-  crema: "#eee6cf",
-  blanco: "#faf9f4",
-  "gris perla": "#d3d4cf",
-};
+const neutrals = ["Negro", "Antracita", "Gris", "Arena", "Gris perla", "Blanco"];
 const metals = {
   plateado: "linear-gradient(130deg,#777c7d,#f2f3f1 46%,#858b8c 76%)",
   dorado: "linear-gradient(130deg,#907033,#f6dda0 46%,#aa8135 76%)",
+  nacar: "linear-gradient(130deg,#91bcc7,#fff 44%,#afd8df 73%,#eaf6f5)",
   cobre: "linear-gradient(130deg,#875643,#eab99c 46%,#a56b51 76%)",
 };
 
@@ -101,12 +93,11 @@ export function ColorWheel({
     group +
     ": " +
     name;
-  const samples = (palette: Record<string, string>) => (
+  const samples = (palette: string[]) => (
     <div className={s.samples}>
-      {Object.entries(palette).map(([key, background]) => {
-        const name = names.get(key);
+      {palette.map((key) => {
+        const name = names.get(normalize(key)) ?? key;
         return (
-          name && (
             <Link
               key={key}
               replace
@@ -116,11 +107,12 @@ export function ColorWheel({
               aria-label={label(name)}
               title={name}
               data-selected={selected.includes(name)}
-              style={{
-                background: palette === neutrals ? swatch(name) : background,
-              }}
-            />
-          )
+            >
+              <span
+                aria-hidden="true"
+                style={{ background: metals[normalize(key) as keyof typeof metals] ?? swatch(key) }}
+              />
+            </Link>
         );
       })}
     </div>
@@ -147,7 +139,7 @@ export function ColorWheel({
         }}
       />
       {samples(neutrals)}
-      {samples(metals)}
+      {samples(["Plateado", "Dorado", "Nácar", "Cobre"])}
       <select
         ref={selectRef}
         aria-label="Elegir color por nombre"

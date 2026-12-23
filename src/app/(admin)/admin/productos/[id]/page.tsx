@@ -88,7 +88,7 @@ export default async function ProductEditor({
       tags: parse.tags,
       categories: parse.product_categories.map((c) => c.category_id),
       attributes: groupClassifications(attrs),
-      quantity: copy ? null : (parse.inventory?.quantity ?? null),
+      quantity: copy ? 1 : (parse.inventory?.quantity ?? 1),
       verified: !copy && !!parse.inventory?.verified,
       location: parse.inventory?.location || "",
       notes: parse.inventory?.notes || "",

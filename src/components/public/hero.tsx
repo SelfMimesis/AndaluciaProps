@@ -4,14 +4,67 @@ import Link from "next/link";
 import { ArrowUpRight, ArrowDown, CalendarDays, ShoppingBag, Send, MessagesSquare, Check } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect, useLayoutEffect, useRef } from "react";
-const steps = [
-  { icon: ShoppingBag, title: "Selecciona las piezas", text: "Explora el catálogo y añade las cantidades que necesitas." },
-  { icon: CalendarDays, title: "Elige tus fechas", text: "Indica cuándo recogerás y devolverás las piezas." },
-  { icon: Send, title: "Envía tu solicitud", text: "Accede a tu cuenta y pide presupuesto para tu proyecto." },
-  { icon: MessagesSquare, title: "Afina los detalles", text: "Habla con el almacén desde la conversación de tu solicitud." },
-  { icon: Check, title: "Confirma el alquiler", text: "Acepta el presupuesto. El almacén verificará el stock y confirmará la reserva." },
-];
+import { useLayoutEffect, useRef } from "react";
+import { companyCopy } from "@/features/i18n/company-copy";
+import { afterHomeEntry, PageArrival } from "./page-motion";
+import { rentalSteps } from "@/features/editorial/rental-steps";
+
+const icons = [ShoppingBag, CalendarDays, Send, MessagesSquare, Check];
+const steps = rentalSteps.map((step, index) => ({ ...step, icon: icons[index] }));
+function setupScroll(hero: HTMLElement) {
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.to(".hero-media", {
+    yPercent: 22,
+    ease: "none",
+    scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+  });
+  const title = hero.querySelector("h1")!;
+  const header = document.querySelector(".site-header");
+  const headerHeight = () => header?.getBoundingClientRect().height ?? 0;
+  gsap.fromTo(title, { filter: "blur(0px)" }, {
+    filter: "blur(8px)",
+    ease: "sine.inOut",
+    scrollTrigger: {
+      trigger: title,
+      start: () => `clamp(top ${headerHeight() + title.offsetHeight * 0.45}px)`,
+      end: () => `bottom ${headerHeight()}px`,
+      scrub: true,
+    },
+  });
+}
+
+// Start the existing sequence on the server-rendered elements, even on a slow connection.
+const beginEntry = `(() => {
+  const marker = document.querySelector('script[data-home-entry="pending"]');
+  if (!marker) return;
+  const hero = document.currentScript.parentElement;
+  const video = hero.querySelector('video');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const events = new AbortController();
+  const { signal } = events;
+  let deadline;
+  function finish() {
+    clearTimeout(deadline);
+    events.abort();
+    if (marker.dataset.homeEntry) marker.dataset.homeEntry = 'done';
+  }
+  if (motion.matches || document.hidden || navigator.connection?.saveData || scrollY || hero.matches(':focus-within'))
+    return finish();
+  video.preload = 'auto';
+  for (const event of ['scroll', 'wheel', 'pointerdown', 'keydown', 'focusin', 'pagehide'])
+    window.addEventListener(event, finish, { once: true, passive: true, signal });
+  motion.addEventListener('change', finish, {signal});
+  function start() {
+    if (signal.aborted || marker.dataset.homeEntry !== 'pending') return finish();
+    marker.dataset.homeEntry = 'playing';
+    hero.querySelector('.hero-guide li:last-child p').addEventListener('animationend', finish, {signal});
+    deadline = setTimeout(finish, 1500);
+  }
+  const curtain = document.querySelector('[data-entered] [data-jug]')?.getAnimations()[0];
+  if (curtain) curtain.finished.then(start, start);
+  else start();
+})();`;
+
 export function Hero({
   photo,
 }: {
@@ -19,69 +72,56 @@ export function Hero({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const media = video.current;
-    if (!media) return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    function sync() {
-      if (motion.matches) media!.pause();
-      else void media!.play().catch(() => {});
-    }
-    sync();
-    motion.addEventListener("change", sync);
-    return () => motion.removeEventListener("change", sync);
-  }, []);
   useLayoutEffect(() => {
     const hero = ref.current;
-    if (!hero) return;
-    gsap.registerPlugin(ScrollTrigger);
+    const media = video.current;
+    if (!hero || !media) return;
     const motion = gsap.matchMedia();
     motion.add("(prefers-reduced-motion: no-preference)", () => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out", clearProps: "transform,opacity,clipPath" } });
-      const nav = document.querySelectorAll(".header-overlay .mainnav > *");
-      tl.from(nav, { y: -8, duration: 0.55, stagger: 0.06 })
-        .from(".hero-copy .eyebrow", { opacity: 0, x: -12, duration: 0.45 }, 0.05)
-        .from(".hero-title-line", {
-          y: 22, clipPath: "inset(0 0 100% 0)", duration: 0.8, stagger: 0.12,
-        }, 0.12)
-        .from(".hero-intro, .herobutton", { opacity: 0, y: 12, stagger: 0.1, duration: 0.55 }, 0.42)
-        .from("#guide-heading", { opacity: 0, y: 8, duration: 0.5 }, 0.25)
-        .from(".guide-track", { scaleY: 0, transformOrigin: "top", duration: 1.45 }, 0.4)
-        .from(".guide-icon", { scale: 0.65, opacity: 0, stagger: 0.23, duration: 0.45 }, 0.38)
-        .from(".guide-text", { x: 14, opacity: 0, stagger: 0.23, duration: 0.55 }, 0.48);
-
-      gsap.to(".hero-media", {
-        yPercent: 22,
-        ease: "none",
-        scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+      const events = new AbortController();
+      const { signal } = events;
+      let scroll: gsap.Context | undefined;
+      const stopWaiting = afterHomeEntry(() => {
+        scroll = gsap.context(() => setupScroll(hero), hero);
       });
-      const title = hero.querySelector("h1")!;
-      const header = document.querySelector(".site-header");
-      const headerHeight = () => header?.getBoundingClientRect().height ?? 0;
-      gsap.fromTo(title, { filter: "blur(0px)" }, {
-        filter: "blur(8px)",
-        ease: "sine.inOut",
-        scrollTrigger: {
-          trigger: title,
-          start: () => `clamp(top ${headerHeight() + title.offsetHeight * 0.45}px)`,
-          end: () => `bottom ${headerHeight()}px`,
-          scrub: true,
-        },
-      });
+      const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+      if (!saveData) {
+        const play = () => {
+          if (!document.hidden && media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)
+            void media.play().catch(() => {});
+        };
+        media.addEventListener("playing", () => { media.dataset.playing = ""; }, { signal });
+        media.addEventListener("error", () => { delete media.dataset.playing; }, { signal });
+        media.addEventListener("loadeddata", play, { once: true, signal });
+        document.addEventListener("visibilitychange", () => document.hidden ? media.pause() : play(), { signal });
+        if (media.preload !== "auto") media.preload = "auto";
+        play();
+      }
+      return () => {
+        events.abort();
+        stopWaiting();
+        scroll?.revert();
+        media.pause();
+        delete media.dataset.playing;
+      };
     }, hero);
     return () => motion.revert();
   }, []);
+
   return (
     <div className="hero" ref={ref}>
-      <div className="hero-media">
+      <PageArrival path="/" />
+      <div data-arrival-backdrop className="hero-media">
         {photo && (
           <Image
             src={photo.src}
             alt={photo.alt}
             fill
             preload
-            sizes="100vw"
+            fetchPriority="high"
+            unoptimized
             className="heroimage"
+            data-arrival-image
           />
         )}
         <video
@@ -91,6 +131,7 @@ export function Hero({
           playsInline
           loop
           preload="none"
+          suppressHydrationWarning
           aria-hidden="true"
         >
           <source src="/video/portada.mp4" type="video/mp4" />
@@ -98,33 +139,41 @@ export function Hero({
       </div>
       <div className="hero-shade" />
       <div className="hero-copy">
-        <p className="eyebrow light">
-          <span /> ALQUILER DE ATREZZO
+        <p data-arrival-copy className="eyebrow light">
+          <span /> ALQUILER DE ATREZO
         </p>
         <h1>
-          <span className="hero-title-line">Objetos</span>{" "}
-          <span className="hero-title-line">con historia.</span>
+          <span className="hero-title">
+            <span className="hero-title-line"><span>Objetos</span></span>{" "}
+            <span className="hero-title-line"><span>con historia.</span></span>
+          </span>
         </h1>
-        <p className="hero-intro">
-          Mobiliario y atrezzo para cine, publicidad y artes escénicas.
+        <p data-arrival-copy className="hero-intro">
+          <span>{companyCopy.home.es}</span>
         </p>
-        <Link className="herobutton" href="/catalogo">
+        <Link data-arrival-copy className="herobutton" href="/catalogo">
           Explorar el catálogo <ArrowUpRight size={18} />
         </Link>
       </div>
-      <section className="hero-guide" aria-labelledby="guide-heading">
-        <h2 id="guide-heading">Cómo alquilar</h2>
-        <div className="guide-path">
-          <span className="guide-track" aria-hidden="true" />
-          <ol>
-          {steps.map(({ icon: Icon, title, text }) => (
-            <li key={title}>
-              <span className="guide-icon"><Icon size={16} aria-hidden="true" /></span>
-              <div className="guide-text"><strong>{title}</strong><p>{text}</p></div>
+      <section data-arrival-copy className="hero-guide" aria-labelledby="guide-heading">
+        <h2 id="guide-heading"><span>Cómo alquilar</span></h2>
+        <ol>
+          {steps.map(({ icon: Icon, title, text }, index) => (
+            <li key={title} style={{ "--cue": `${190 + index * 125}ms` } as React.CSSProperties}>
+              <span className="guide-icon" aria-hidden="true">
+                <svg className="guide-ring" viewBox="0 0 32 32" fill="none">
+                  <circle cx="16" cy="16" r="15.5" pathLength="1" stroke="currentColor" />
+                </svg>
+                <Icon size={16} />
+              </span>
+              <div className="guide-text">
+                <div><strong>{title}</strong></div>
+                <div><p>{text}</p></div>
+              </div>
+              {index < steps.length - 1 && <span className="guide-line" aria-hidden="true" />}
             </li>
           ))}
-          </ol>
-        </div>
+        </ol>
       </section>
       <a
         className="hero-down"
@@ -133,6 +182,7 @@ export function Hero({
       >
         <ArrowDown size={20} />
       </a>
+      <script dangerouslySetInnerHTML={{ __html: beginEntry }} />
     </div>
   );
 }

@@ -1,0 +1,19 @@
+begin;
+create function public.ap_revision_2212() returns jsonb language plpgsql stable security definer set search_path='' as $ap$
+begin
+if encode(sha256(convert_to(coalesce(current_setting('request.headers',true)::jsonb->>'x-ap-revision',''),'UTF8')),'hex') is distinct from '__SHA256_HEX__' then
+ raise exception 'Acceso denegado' using errcode='42501';
+end if;
+return (select jsonb_agg(to_jsonb(f) order by f.created_at desc,f.id) from (
+select p.id,p.name,p.slug,p.sku,p.description,p.short_description,p.dimensions,p.tags,p.created_at,
+ coalesce((select jsonb_agg(c.name order by c.position,c.name) from public.product_categories pc join public.categories c on c.id=pc.category_id where pc.product_id=p.id),'[]') as categories,
+ coalesce((select jsonb_object_agg(k,vals) from (select a.name k,string_agg(v.value,', ' order by v.value) vals from public.product_attributes pa join public.attribute_values v on v.id=pa.value_id join public.attributes a on a.id=v.attribute_id where pa.product_id=p.id group by a.name) s),'{}') as attributes,
+ coalesce((select jsonb_agg(jsonb_build_object('src','/media/'||i.storage_path,'alt',coalesce(i.alt,p.name)) order by i.position,i.id) from public.product_images i where i.product_id=p.id),'[]') as images
+from public.products p where p.status='draft' and exists(select from public.migration_records r where r.product_id=p.id and r.source='woocommerce' and r.created_at < '2026-12-22 14:14:00+00')
+) f);
+end;
+$ap$;
+revoke all on function public.ap_revision_2212() from public,authenticated,anon;
+grant execute on function public.ap_revision_2212() to anon;
+commit;
+select 'AP_READY' as estado,has_function_privilege('anon','public.ap_revision_2212()','execute') as lectura;

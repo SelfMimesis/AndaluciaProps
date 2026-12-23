@@ -1,0 +1,27 @@
+/* The footer directory and the warehouse banner share the same two ruled columns. */
+.grid {
+  --directory-rule: 1px solid color-mix(in srgb, var(--almond) 30%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  border-block: var(--directory-rule);
+}
+.grid > :last-child {
+  border-inline-start: var(--directory-rule);
+  padding-inline-start: var(--gutter);
+}
+@media (max-width: 750px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid > :last-child {
+    border-inline-start: 0;
+    border-block-start: var(--directory-rule);
+    padding-inline-start: 0;
+  }
+}
+@media (min-width: 540px) and (max-height: 500px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid > :last-child {
+    border-block-start: 0;
+    border-inline-start: var(--directory-rule);
+    padding-inline-start: var(--gutter);
+  }
+}

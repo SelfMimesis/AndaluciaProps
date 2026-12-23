@@ -1,9 +1,12 @@
+import Image from "next/image";
+import signature from "../../../../../presentacion/Instagram/firma-verde.svg";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { clientSession, day, money, labels } from "@/features/rental/desk";
 import { PrintOffer } from "@/components/rental/form";
 import { QuotePayment } from "@/components/rental/quote-payment";
+import { StatusBadge } from "@/components/rental/status-badge";
 export const metadata = { title: "Presupuesto de alquiler" };
 export default async function QuotePrint({
   params,
@@ -16,7 +19,7 @@ export default async function QuotePrint({
   const { data: q, error } = await db
     .from("quotes")
     .select(
-      "id,request_id,status,snapshot,issued_at,valid_until,quote_items(id,pickup,due,name,quantity,sku,unit_price)",
+      "id,request_id,status,snapshot,issued_at,quote_items(id,pickup,due,name,quantity,sku,unit_price)",
     )
     .eq("id", id)
     .not("issued_at", "is", null)
@@ -26,11 +29,10 @@ export default async function QuotePrint({
   const s = q.snapshot;
   return (
     <article className="quote-sheet">
-      <p className="eyebrow">Andalucía Props · Alquiler de atrezzo</p>
+      <Image className="quote-signature" src={signature} alt="Andalucía Props" unoptimized />
+      <p className="quote-reference">Referencia <bdi translate="no">{q.id}</bdi></p>
       <h1>Presupuesto de alquiler</h1>
-      <p>Referencia {q.id}</p>
-      <h2>{s.production}</h2>
-      <dl className="desk-facts">
+      <dl className="quote-facts">
         <div>
           <dt>Fechas del proyecto</dt>
           <dd>
@@ -42,36 +44,23 @@ export default async function QuotePrint({
           <dd>{day(q.issued_at)}</dd>
         </div>
         <div>
-          <dt>Válido hasta</dt>
-          <dd>{day(q.valid_until)}</dd>
-        </div>
-        <div>
           <dt>Estado</dt>
-          <dd>{labels[q.status]}</dd>
+          <dd>{q.status === "accepted" ? <StatusBadge status={q.status} /> : labels[q.status]}</dd>
         </div>
       </dl>
-      <dl className="offer-lines">
-        {q.quote_items.map(
-          (l: {
-            name: string;
-            id: string;
-            pickup: string | null;
-            due: string | null;
-            quantity: number;
-            sku: string | null;
-            unit_price: number;
-          }) => (
-            <div key={l.id}>
-              <dt>
-                <span className="piece-name" title={l.name}>{l.quantity} × {l.name}</span> {money(l.unit_price)}/ud.
-                <small className="period-note">
-                  {day(l.pickup ?? s.pickup)} — {day(l.due ?? s.due)}
-                </small>
-              </dt>
-              <dd>{money(l.quantity * l.unit_price)}</dd>
-            </div>
-          ),
-        )}
+      <h2><span>Proyecto</span> <bdi translate="no">{s.production}</bdi></h2>
+      <table className="quote-items">
+        <thead><tr><th scope="col">Pieza</th><th scope="col">Unidades</th><th scope="col">Precio unitario</th><th scope="col">Importe</th></tr></thead>
+        <tbody>
+          {q.quote_items.map((l: { id: string; name: string; quantity: number; unit_price: number; pickup: string | null; due: string | null }) => (
+            <tr key={l.id}>
+              <td>{l.name}<small className="period-note">{day(l.pickup ?? s.pickup)} — {day(l.due ?? s.due)}</small></td>
+              <td>{l.quantity}</td><td>{money(l.unit_price)}</td><td>{money(l.quantity * l.unit_price)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <dl className="quote-totals">
         <div>
           <dt>Subtotal</dt>
           <dd>{money(s.subtotal)}</dd>
@@ -82,10 +71,10 @@ export default async function QuotePrint({
             <dd>−{money(s.discount)}</dd>
           </div>
         )}
-        <div>
+        {s.transport > 0 && <div>
           <dt>Transporte</dt>
           <dd>{money(s.transport)}</dd>
-        </div>
+        </div>}
         <div>
           <dt>Impuesto ({s.tax} %)</dt>
           <dd>{money(s.vat)}</dd>

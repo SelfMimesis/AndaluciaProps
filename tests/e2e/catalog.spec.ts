@@ -1,4 +1,40 @@
 import { test, expect } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+const headingFamily = "utreraSerif";
+const firstHeadingFamily = new RegExp("^[^,]*" + headingFamily, "i");
+const hasMdUi = existsSync("public/fonts/md-ui/faces.css");
+
+test("la ficha de carga reserva el encuadre hasta que llega la fotografía", async ({ page }) => {
+  let releasePhotos!: () => void;
+  const pending = new Promise<void>(resolve => { releasePhotos = resolve; });
+  await page.route("**/*", async route => {
+    if (route.request().resourceType() === "image" && !route.request().url().includes("image-shimmer")) await pending;
+    await route.continue();
+  });
+  const photo = page.locator("main [data-product-card] img").first();
+  try {
+    await page.goto("/catalogo", { waitUntil: "domcontentloaded" });
+    await expect(photo).toHaveCSS("background-image", /image-shimmer/);
+    await expect(photo).toHaveCSS("background-color", "rgb(228, 228, 228)");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(photo).toHaveCSS("background-image", "none");
+    await expect(photo).toHaveCSS("background-color", "rgb(228, 228, 228)");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(photo).toHaveCSS("background-image", /image-shimmer/);
+    const frame = await photo.boundingBox();
+    expect(frame).not.toBeNull();
+    releasePhotos();
+    await expect(photo).not.toHaveAttribute("data-image-loading");
+    await expect(photo).toHaveCSS("background-image", "none");
+    const loaded = await photo.boundingBox();
+    expect(loaded?.width).toBe(frame?.width);
+    expect(loaded?.height).toBe(frame?.height);
+    expect(await photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  } finally {
+    releasePhotos();
+  }
+});
 
 test("el catálogo reúne estilo y época y permite abrir el filtro de género", async ({ page }) => {
   await page.goto("/catalogo?a.Estilo=Victoriano");
@@ -56,6 +92,22 @@ test("la barra de categorías conserva color, eje y arrastre si cambia el estilo
   await expect.poll(() => list.evaluate(n => n.scrollTop)).toBeGreaterThan(0);
 });
 
+test("al cambiar de categoría desde abajo se ve el inicio del nuevo listado", async ({ page }) => {
+  await page.goto("/catalogo");
+  const rail = page.locator("main aside");
+  const toggle = rail.getByRole("button", { name: /^Filtros/ });
+  const category = rail.locator("nav a").filter({ hasText: /^Hospital$/ });
+  await page.evaluate(() => window.scrollTo(0, 2000));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(500);
+  if (await toggle.isVisible()) await toggle.click();
+  await category.click();
+  await expect(category).toHaveAttribute("aria-current", "true");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") === "true")
+    await toggle.press("Escape");
+  await expect(page.locator("main [data-product-card]").first()).toBeInViewport();
+});
+
 test("los filtros siguen bajo la cabecera mientras se recorren las piezas", async ({ page }) => {
   await page.goto("/catalogo");
   const rail = page.locator("main aside");
@@ -110,6 +162,40 @@ test("las galerías de portada se recorren por separado y conservan la selecció
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+test("las piezas relacionadas comparten los márgenes y las flechas de la portada", async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 2542, height: 1267 });
+  await page.addInitScript(() => localStorage.setItem("ap-essential-cookie-notice", "1"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const home = page.locator("#ultimas-incorporaciones");
+  const homeRail = (await home.getByRole("list").boundingBox())!;
+  await expect(home.getByRole("button", { name: "Pieza siguiente" })).toBeVisible();
+
+  await page.goto("/catalogo/bandeja-rectangular-de-mimbre-trenzado-2");
+  const related = page.locator("#piezas-relacionadas");
+  const rail = related.getByRole("list");
+  await expect(rail).toBeVisible();
+  for (const element of [rail, related.locator("header")]) {
+    const box = (await element.boundingBox())!;
+    expect(box.x).toBeCloseTo(homeRail.x, 0);
+    expect(box.width).toBeCloseTo(homeRail.width, 0);
+  }
+  const previous = related.getByRole("button", { name: "Pieza anterior" });
+  const next = related.getByRole("button", { name: "Pieza siguiente" });
+  if (await rail.evaluate(el => el.scrollWidth <= el.clientWidth + 1)) {
+    await expect(next).toHaveCount(0);
+    return;
+  }
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(related.getByRole("slider")).toHaveValue("2");
+  expect(await rail.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
+  await previous.click();
+  await expect(previous).toBeDisabled();
+  await rail.press("End");
+  await expect(next).toBeDisabled();
+});
+
 test("una selección anterior conserva sus fechas y permite editar cada pieza por separado", async ({
   page,
 }) => {
@@ -157,19 +243,19 @@ test("recorre el catálogo, amplía una foto y conserva la selección", async ({
   await page
     .getByRole("link", { name: "Explorar el catálogo", exact: true })
     .click();
-  await page.getByLabel("Buscar por nombre o referencia").fill("BUTACA-0003");
-  await page
+  const main = page.getByRole("main");
+  await main.getByRole("searchbox", { name: "Nombre, material o estilo" }).fill("BUTACA-0003");
+  await main
     .getByRole("button", { name: "Aplicar búsqueda", exact: true })
     .click();
   await expect(page).toHaveURL(/q=BUTACA-0003/);
-  const main = page.getByRole("main");
   await expect(main.locator(".product").first()).toBeVisible();
   const count = await main.locator(".product").count();
   await expect(main.getByText(count + (count === 1 ? " pieza" : " piezas"), { exact: true })).toBeVisible();
   await expect(page.locator("#pie-de-pagina")).toBeVisible();
   await expect(main.locator(".product").filter({hasText:"BUTACA-0003"})).toHaveCount(0);
   await main
-    .getByRole("heading", { level: 3, name: /Sillón Victoriano/ })
+    .getByRole("heading", { level: 3, name: /Sillón victoriano/ })
     .getByRole("link")
     .click();
   await expect(page.getByRole("main").getByText(/REF\.\s*BUTACA-0003/i).first()).toBeVisible();
@@ -180,7 +266,7 @@ test("recorre el catálogo, amplía una foto y conserva la selección", async ({
   const calendar = page.getByRole("form", { name: "Disponibilidad" });
   await calendar.getByRole("button", { name: "Mes siguiente" }).click();
   await expect(
-    calendar.getByRole("button", { name: /, Por confirmar$/ }).first(),
+    calendar.getByRole("button", { name: /, Disponible$/ }).first(),
   ).toBeEnabled();
   expect(
     await page.evaluate(
@@ -215,6 +301,30 @@ test("filtra por una categoría real y protege el panel", async ({ page }) => {
   await expect(page).toHaveURL(/acceso\?panel=1/);
   await expect(page.locator("body")).not.toContainText("Notas internas");
 });
+test("muestra la rueda completa y vuelve arriba al cambiar el color desde abajo", async ({ page }) => {
+  await page.goto("/catalogo");
+  const consent = page.getByRole("button", { name: /rechazar|solo esenciales/i }).first();
+  if (await consent.isVisible()) await consent.click();
+  await page.evaluate(() => window.scrollTo({ top: 1000, behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(500);
+  const rail = page.locator("main aside");
+  const toggle = rail.getByRole("button", { name: /^Filtros/ });
+  if (await toggle.isVisible()) await toggle.click();
+  await rail.locator("summary").filter({ hasText: /^Color$/ }).click();
+  const wheel = rail.getByRole("button", { name: "Rueda de color" });
+  const fits = await wheel.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const panel = node.closest("aside")!.querySelector("[data-open]")!;
+    const start = panel.getBoundingClientRect().left + panel.clientLeft;
+    return Math.abs(rect.width - rect.height) < 1 && rect.left >= start - 1
+      && rect.right <= start + panel.clientWidth + 1 && panel.scrollWidth <= panel.clientWidth + 1;
+  });
+  expect(fits).toBe(true);
+  await rail.locator('a[title="Antracita"]').click();
+  await expect(page).toHaveURL(/a.Color=Antracita/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("combina colores y etiquetas, conserva la consulta y permite quitar filtros", async ({
   page,
 }, info) => {
@@ -234,6 +344,26 @@ test("combina colores y etiquetas, conserva la consulta y permite quitar filtros
   await expect(page.locator("details[data-filter-group][open]:visible")).toHaveCount(1);
   const originalDocument = await page.evaluate(() => performance.timeOrigin);
   const wheel = page.getByRole("button", { name: "Rueda de color" });
+  const chips = page.locator("details[open] a[title] > span");
+  await expect(chips).toHaveCount(10);
+  const samples = await chips.evaluateAll(nodes => nodes.map(node => {
+    const { top, width, height } = node.getBoundingClientRect();
+    const name = node.closest("a")!.title;
+    return { top: Math.round(top), width, height, metallic: /^(plateado|dorado|nácar|cobre)$/i.test(name) };
+  }));
+  const row = (metallic: boolean) => [...new Set(samples.filter(s => s.metallic === metallic).map(s => s.top))];
+  const normalRow = row(false);
+  const specialRow = row(true);
+  expect(normalRow).toHaveLength(1);
+  expect(specialRow).toHaveLength(1);
+  expect(specialRow[0]).toBeGreaterThan(normalRow[0]);
+  for (const sample of samples) {
+    expect(sample.width).toBeGreaterThan(0);
+    expect(sample.width).toBeLessThanOrEqual(16);
+    expect(sample.height).toBeCloseTo(sample.width, 1);
+  }
+  await page.getByRole("link", { name: "Filtrar por Color: Antracita", exact: true }).click();
+  await expect(page).toHaveURL(/a.Color=Antracita/);
   await wheel.click({position:{x:50,y:45}});
   await expect(page).toHaveURL(/a.Color=%23/i);
   await expect(page.getByText("Color seleccionado", {exact:false}).first()).toBeVisible();
@@ -268,7 +398,7 @@ test("elige un alquiler entre dos meses desde el calendario rápido", async ({
   ).toBeVisible();
   await dialog.getByLabel("Recogida", { exact: true }).fill("2096-02-28");
   const leap = dialog.getByRole("button", {
-    name: /29 de febrero de 2096, Por confirmar/,
+    name: /29 de febrero de 2096, Disponible/,
   });
   await expect(leap).toBeEnabled();
   await leap.click();
@@ -276,7 +406,7 @@ test("elige un alquiler entre dos meses desde el calendario rápido", async ({
   await leap.click();
   await dialog.getByRole("button", { name: "Mes siguiente" }).click();
   await dialog
-    .getByRole("button", { name: /1 de marzo de 2096, Por confirmar/ })
+    .getByRole("button", { name: /1 de marzo de 2096, Disponible/ })
     .first()
     .click();
   await expect(dialog.getByLabel("Recogida", { exact: true })).toHaveValue(
@@ -287,7 +417,7 @@ test("elige un alquiler entre dos meses desde el calendario rápido", async ({
   );
   await expect(
     dialog.getByText(
-      "El almacén confirmará estas fechas al revisar tu solicitud.",
+      "Hay disponibilidad para todo el intervalo.",
     ),
   ).toBeVisible();
   expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -322,8 +452,25 @@ test("permite reintentar el calendario al recuperar la conexión", async ({
   await page.unroute(availability);
   await form.getByRole("button", { name: "Reintentar" }).click();
   await expect(
-    form.getByRole("button", { name: /, Por confirmar$/ }).first(),
+    form.getByRole("button", { name: /, Disponible$/ }).first(),
   ).toBeEnabled();
+});
+test("el calendario conserva las fuentes del catálogo y navega en árabe", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("ap-language", "ar"));
+  await page.goto("/catalogo/sillon-victoriano-de-madera-con-respaldo-de-rejilla-y-asiento-tapizado-2");
+  const form = page.locator("form").filter({has: page.locator('input[name="pickup"]')}).first();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveCSS("font-family", firstHeadingFamily);
+  const next = form.getByRole("button", {name: "الشهر التالي", exact:true});
+  await expect(next).toBeVisible();
+  const month = form.locator('span[aria-live="polite"]');
+  await expect(month).toHaveCSS("font-family", hasMdUi ? /^"MD UI",/ : /^manrope/i);
+  const previous = await month.innerText();
+  await next.click();
+  await expect(month).not.toHaveText(previous);
+  await expect(form.locator('button[data-state="available"]').first()).toHaveAttribute("aria-label", /متاح$/);
+  expect(await form.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 test("sirve fotografías, redirige la URL antigua y evita desbordamientos", async ({
   page,
@@ -332,19 +479,24 @@ test("sirve fotografías, redirige la URL antigua y evita desbordamientos", asyn
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   const heading = page.getByRole("heading", { level: 1 });
-  const appearance = await heading.evaluate((el) => ({
+  const appearance = await heading.evaluate((el, expectedFamily) => ({
     family: getComputedStyle(el).fontFamily,
     normal: [el, ...el.querySelectorAll("*")].every(
       (node) => getComputedStyle(node).fontStyle === "normal",
     ),
     loaded: [...document.fonts].some(
       (font) =>
-        font.family.toLowerCase().includes("editorial") &&
+        font.family.toLowerCase().includes(expectedFamily.toLowerCase()) &&
         font.style === "normal" &&
         font.status === "loaded",
     ),
-  }));
-  expect(appearance.family).toContain("editorial");
+  }), headingFamily);
+  expect(appearance.family).toMatch(firstHeadingFamily);
+  await expect(page.locator(".header-brand .wordmark").first()).toHaveCSS("font-family", /^[^,]*junicode/i);
+  if (hasMdUi) {
+    await expect(page.locator(".hero-intro")).toHaveCSS("font-family", /^"MD UI XL",/);
+    await expect(page.locator(".hero .eyebrow")).toHaveCSS("font-family", /^"MD UI XS",/);
+  }
   expect(appearance.normal && appearance.loaded).toBe(true);
   await expect
     .poll(() =>
@@ -377,7 +529,15 @@ test("el catálogo añade la siguiente tanda sin cambiar de página y la conserv
   await expect(page.locator("#pie-de-pagina")).toBeHidden();
   const first = await cards.first().getAttribute("href");
   const origin = await page.evaluate(() => performance.timeOrigin);
-  await cards.nth(47).scrollIntoViewIfNeeded();
+  let releaseBatch!: () => void;
+  const pending = new Promise<void>(resolve => { releaseBatch = resolve; });
+  await page.route("**/api/catalogo?**", async route => { await pending; await route.continue(); });
+  try {
+    await cards.nth(47).scrollIntoViewIfNeeded();
+    const skeletons = page.locator("main div[data-image-loading]");
+    await expect(skeletons).toHaveCount(6);
+    await expect(skeletons.first()).toHaveCSS("background-image", /image-shimmer/);
+  } finally { releaseBatch(); }
   await expect(cards).toHaveCount(Math.min(total,72));
   const links = await cards.evaluateAll(els => els.map(el => el.getAttribute("href")));
   expect(new Set(links).size).toBe(links.length);

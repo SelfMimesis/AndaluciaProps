@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ClipboardList, CalendarDays, Package } from "lucide-react";
 import { requireStaff } from "@/lib/supabase";
-import { day, labels, today } from "@/features/rental/desk";
+import { day, today } from "@/features/rental/desk";
+import { StatusBadge } from "@/components/rental/status-badge";
 export default async function Dashboard() {
   const db = await requireStaff();
   const [pending, bookings, objects, recent, alerts] = await Promise.all([
@@ -20,9 +21,10 @@ export default async function Dashboard() {
       .eq("status", "published"),
     db
       .from("rental_requests")
-      .select("id,production,pickup,due,status")
+      .select("id,production,pickup,due,status,kind,reservations(status)")
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(6)
+      .overrideTypes<{ id: string; production: string; pickup: string; due: string; status: string; kind: string; reservations: {status: string} | null }[], {merge: false}>(),
     db.rpc("security_alert_counts"),
   ]);
   if ([pending, bookings, objects, recent, alerts].some((r) => r.error))
@@ -33,6 +35,7 @@ export default async function Dashboard() {
       n: pending.count,
       url: "/admin/solicitudes?estado=received",
       icon: ClipboardList,
+      pending: (pending.count ?? 0) > 0,
     },
     {
       name: "Alquileres activos o previstos",
@@ -58,7 +61,7 @@ export default async function Dashboard() {
       </div>
       <div className="desk-stats">
         {cards.map((c) => (
-          <Link href={c.url} key={c.name}>
+          <Link href={c.url} key={c.name} data-pending={c.pending || undefined}>
             <c.icon size={21} />
             <b>{c.n ?? 0}</b>
             <span>{c.name} ↗</span>
@@ -87,7 +90,8 @@ export default async function Dashboard() {
                   {day(r.pickup)} — {day(r.due)}
                 </small>
               </div>
-              <span className="desk-badge">{labels[r.status]}</span>
+              <StatusBadge status={r.reservations?.status ?? r.status}
+                label={r.kind === "visit" && r.status === "closed" ? "Cita confirmada" : undefined} />
             </Link>
           ))
         ) : (

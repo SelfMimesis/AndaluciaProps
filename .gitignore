@@ -11,9 +11,23 @@ test-results/
 *.log
 .tools/
 .local/
+.vercel/
+# Material de los talleres pendiente de autorización de estreno.
+/public/editorial/caballe/
+/public/editorial/del-plano-al-rodaje.jpg
+/public/video/construccion/
+/public/video/vestuario/
+/scripts/media/plates/
 .agents/skills/
-presentacion/
+presentacion/*
+!presentacion/Instagram/
+!presentacion/Papeleria/
+!presentacion/Andalucia-Props-Cuaderno-de-identidad.pdf
+!presentacion/Instagram-Andalucia-Props.zip
+!presentacion/Andalucia-Props-Kit-de-marca.zip
 src/app/fonts/*Trial*.woff2
+/public/fonts/season-mix/
+/public/fonts/md-ui/
 data/images/
 data/migration/raw/
 data/migration/work/

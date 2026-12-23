@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { saveProduct, uploadPhoto } from "@/app/(admin)/admin/actions";
+import { saveProduct } from "@/app/(admin)/admin/actions";
 import { attributeValues } from "@/features/catalog/model";
 import { filmGenre, stylePeriod } from "@/features/catalog/classification";
 import {
@@ -197,29 +197,38 @@ export function Editor({
             type="file"
             multiple
             accept="image/jpeg,image/png,image/webp,image/avif"
-            disabled={uploading}
+            disabled={uploading || isSubmitting}
             onChange={async (e) => {
               const files = Array.from(e.target.files || []);
               e.target.value = "";
               upload(true);
               note("");
+              const errors: string[] = [];
+              const known = new Set(images.map(image => image.path));
               try {
                 for (const f of files) {
-                  const data = new FormData();
-                  data.set("file", f);
-                  const r = await uploadPhoto(data);
-                  if (!r.path) {
-                    note(r.error || "Error de subida.");
-                    break;
+                  try {
+                    const response = await fetch("/api/catalogo/fotografias", {
+                      method: "POST", headers: { "X-Catalog-Upload": "1" }, body: f, redirect: "manual",
+                    });
+                    if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) {
+                      errors.push("Vuelve a iniciar sesión en el panel para subir fotografías.");
+                      break;
+                    }
+                    const result = await response.json();
+                    if (!response.ok || !result.path) {
+                      errors.push(f.name + " · " + (result.error || "Error de subida."));
+                    } else if (known.has(result.path)) {
+                      errors.push(f.name + " · Esta fotografía ya está en la galería.");
+                    } else {
+                      known.add(result.path);
+                      photo(old => [...old, { path: result.path, alt: "" }]);
+                    }
+                  } catch {
+                    errors.push(f.name + " · La subida se ha interrumpido.");
                   }
-                  photo((old) =>
-                    old.some((i) => i.path === r.path)
-                      ? old
-                      : [...old, { path: r.path!, alt: "" }],
-                  );
                 }
-              } catch {
-                note("La subida se ha interrumpido.");
+                note(errors.join(" "));
               } finally {
                 upload(false);
               }
@@ -310,8 +319,9 @@ export function Editor({
             Existencias verificadas para el calendario público
           </span>
           <small>
-            Marca esta opción después del recuento físico. Hasta entonces, las
-            fechas aparecen como «Por confirmar».
+            Marca esta opción después del recuento físico para que el calendario
+            calcule las unidades libres. Hasta entonces, la pieza aparece disponible
+            para solicitar una unidad en fechas libres.
           </small>
         </label>
         <label>

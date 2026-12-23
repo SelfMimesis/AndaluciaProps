@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ContentImage } from "@/components/public/content-image";
 import { PieceLink } from "./catalog-navigation";
 import { PlusButton } from "./selection-controls";
 import type { Product } from "@/features/catalog/model";
@@ -10,6 +10,7 @@ type Props = {
   href: string;
   image: { src: string; alt?: string | null; dimensions?: readonly [width: number, height: number] } | null;
   detail?: string;
+  eager?: boolean;
   product?: Pick<Product, "id" | "slug" | "name">;
 };
 
@@ -19,12 +20,14 @@ export function HomeGalleryCard({
   href,
   image,
   detail,
+  eager,
   product,
 }: Props) {
   const localMedia = image?.src.startsWith("/media/");
   const sceneRatio = image?.dimensions && image.dimensions[0] / image.dimensions[1];
   return (
     <li
+      data-section-reveal
       className={product ? s.piece : s.scene}
       style={sceneRatio ? { width: `calc(var(--scene-height) * ${sceneRatio})` } : undefined}
     >
@@ -37,11 +40,13 @@ export function HomeGalleryCard({
         >
           <div className={s.frame}>
             {image ? (
-              <Image
+              <ContentImage
                 fill
+                loading={eager ? "eager" : undefined}
+                fetchPriority={eager ? "high" : undefined}
                 src={
                   image.src +
-                  (localMedia && process.env.AP_LOCAL_MEDIA_ROOT
+                  (localMedia && (process.env.AP_LOCAL_MEDIA_ROOT || (product && process.env.AP_REVISION_LIVE === "1"))
                     ? product
                       ? "?size=card"
                       : "?size=cover"

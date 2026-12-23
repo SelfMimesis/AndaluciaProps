@@ -1,45 +1,29 @@
 "use server";
-import { z } from "zod";
 import { requireStaff } from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
-export async function saveContent(_prev: string, form: FormData) {
-  const db = await requireStaff(),
-    input = z
-      .object({
-        kind: z.enum(["news", "projects"]),
-        id: z.union([z.uuid(), z.literal("")]),
-        title: z.string().trim().min(1).max(240),
-        slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
-        body: z.string().max(20000),
-        cover_path: z.union([
-          z.literal(""),
-          z.string().regex(/^(migration|uploads)\/[a-f0-9-]+\.webp$/),
-        ]),
-        status: z.enum(["draft", "published", "archived"]),
-        version: z.string(),
-      })
-      .safeParse(Object.fromEntries(form));
-  if (!input.success) return "Revisa título, URL y estado.";
-  const { kind, id, version, ...v } = input.data;
-  const record = {
-    ...v,
-    cover_path: v.cover_path || null,
-    ...(!id && v.status === "published"
-      ? { published_on: new Date().toISOString().slice(0, 10) }
-      : {}),
-  };
-  const result = id
-    ? await db
-        .from(kind)
-        .update(record)
-        .eq("id", id)
-        .eq("updated_at", version)
-        .select("id")
-        .maybeSingle()
-    : await db.from(kind).insert(record).select("id").single();
-  if (result.error || !result.data)
-    return "No se pudo guardar. Revisa la URL y recarga si ha cambiado la publicación.";
-  revalidatePath("/admin/contenidos");
-  revalidatePath(kind === "news" ? "/novedades" : "/portfolio");
-  return "Publicación guardada.";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { popupSchema } from "@/features/editorial/popup";
+export async function removePublishedPopup(id: string, version: string) {
+  const db = await requireStaff();
+  if (!z.uuid().safeParse(id).success || !version) return false;
+  const { data, error } = await db.from("popups")
+    .update({status: "archived", deleted_at: new Date().toISOString()})
+    .eq("id", id).eq("updated_at", version).eq("status", "published")
+    .is("deleted_at", null).select("id").maybeSingle();
+  if (error || !data) return false;
+  revalidatePath("/", "layout");
+  return true;
+}
+export async function savePopup(id: string, version: string, raw: unknown) {
+  const db = await requireStaff();
+  const input = popupSchema.safeParse(raw);
+  if (!input.success || (id && !z.uuid().safeParse(id).success)) return "Revisa los campos y el enlace.";
+  const query = id ? db.from("popups").update(input.data).eq("id",id).eq("updated_at",version).is("deleted_at",null)
+    : db.from("popups").insert(input.data);
+  const {data,error} = await query.select("id").maybeSingle();
+  if (error?.code === "23505") return "Esta página ya tiene un anuncio publicado.";
+  if (error || !data) return "No se pudo guardar. Recarga si otra persona ha editado esta ventana.";
+  revalidatePath("/", "layout");
+  redirect("/admin/contenidos?editar="+data.id+"&guardado=1");
 }

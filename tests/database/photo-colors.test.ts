@@ -4,6 +4,23 @@ import { temporaryDatabase } from "./harness";
 import { photoPalette } from "../../src/lib/photo-palette";
 import { packColor } from "../../src/features/catalog/color-space";
 
+test("ignora el fondo de estudio en el exterior y dentro de un asa", async () => {
+  const image = Buffer.from('<svg width="96" height="96"><rect width="96" height="96" fill="#f3f5f7"/><circle cx="48" cy="48" r="27" fill="none" stroke="#284b38" stroke-width="8"/><rect width="6" height="6" fill="none"/></svg>');
+  const colors = await photoPalette(image);
+  expect(colors).toContain(packColor(40, 75, 56));
+  expect(colors.some(color => (color >> 16) >= 89)).toBe(false);
+});
+
+test("conserva un detalle blanco del objeto y un objeto blanco recortado", async () => {
+  for (const body of [
+    '<rect width="96" height="96" fill="#fff"/><rect x="12" y="12" width="72" height="72" fill="#284b38"/><rect x="28" y="28" width="40" height="40" fill="#ececec"/>',
+    '<circle cx="48" cy="48" r="24" fill="#fff"/>',
+  ]) {
+    const colors = await photoPalette(Buffer.from('<svg width="96" height="96">' + body + '</svg>'));
+    expect(colors.some(color => (color >> 16) >= 93)).toBe(true);
+  }
+});
+
 test("ordena por un detalle de cualquier foto antes de paginar y excluye borradores y tonos lejanos", async () => {
   const db = await temporaryDatabase();
   try {

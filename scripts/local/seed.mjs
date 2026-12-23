@@ -52,7 +52,7 @@ export async function seedCatalog(db, media) {
       attributes,
       key: p.id,
       originalId: p.id,
-      quantity: null,
+      quantity: p.quantity ?? 1,
     };
     const { rows } = await db.query(
       "select public.import_catalog_product($1,$2,$3,$4) id",

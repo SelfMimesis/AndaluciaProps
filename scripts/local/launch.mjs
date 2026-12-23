@@ -2,14 +2,13 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
 import { prepareWeb } from "./web-build.mjs";
-import { dockerAuth, protectWorkspace } from "./config.mjs";
+import { base as localBase, dockerAuth, nativePrograms, protectWorkspace } from "./config.mjs";
 const envFile = existsSync(".env.local")
   ? readFileSync(".env.local", "utf8")
   : "";
 const explicit =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
   /^NEXT_PUBLIC_SUPABASE_URL=(.+)$/m.exec(envFile)?.[1]?.trim();
-const localBase = "http://127.0.0.1:55480";
 const run = (file, args) =>
   spawn(file, args, { stdio: "inherit", windowsHide: true });
 const finished = (child) =>
@@ -43,7 +42,7 @@ try {
         throw Error("No se pudieron aplicar las migraciones locales.");
     } else {
       if (
-        ![...(dockerAuth ? [] : ["auth.exe"]), "rest/postgrest.exe", "mailpit.exe"].every((f) =>
+        !nativePrograms.every((f) =>
           existsSync(".tools/native-stack/" + f),
         )
       ) {

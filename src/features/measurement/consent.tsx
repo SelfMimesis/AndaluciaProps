@@ -27,6 +27,36 @@ export function CookieSettings() {
   );
 }
 
+// Acknowledge essential storage independently of any consent to optional analytics.
+export function EssentialCookieNotice() {
+  const [open, show] = useState(false);
+  const key = "ap-essential-cookie-notice";
+  useEffect(() => {
+    function sync() {
+      try { show(localStorage.getItem(key) !== "1"); }
+      catch { show(true); }
+    }
+    function settings() { show(true); }
+    sync();
+    window.addEventListener("ap-cookie-settings", settings);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("ap-cookie-settings", settings);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  if (!open) return null;
+  return <section className={styles.banner} aria-labelledby="cookie-heading">
+    <h2 id="cookie-heading">Preferencias de cookies</h2>
+    <p>Usamos cookies necesarias para que la web funcione.</p>
+    <Link className="underline" href="/privacidad#cookies">Política de cookies</Link>
+    <div className={styles.actions}><button onClick={() => {
+      try { localStorage.setItem(key, "1"); } catch { /* Storage is optional. */ }
+      show(false);
+    }}>Entendido</button></div>
+  </section>;
+}
+
 export function Consent({ config }: { config: Measurement }) {
   const path = usePathname();
   const [open, show] = useState(false);

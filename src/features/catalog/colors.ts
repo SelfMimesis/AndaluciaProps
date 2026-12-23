@@ -1,5 +1,7 @@
 import { normalize } from "./model";
 const colors: Record<string, string> = {
+  antracita: "#55534f",
+  nacar: "#c5e1e6",
   aguamarina: "#79cdb8",
   arena: "#c5b69d",
   "azul marino": "#243652",

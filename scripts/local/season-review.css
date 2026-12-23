@@ -1,0 +1,12 @@
+/* Vista privada. La firma y los controles conservan sus familias originales. */
+html:root {
+  --heading-font: "Season Mix Trial", var(--font-utrera-serif), var(--font-junicode), Georgia, serif;
+}
+#contenido :is(h1, h2, h3) { font-synthesis: none; }
+#contenido .hero h1,
+#contenido #almacen-titulo,
+#contenido .hero-guide h2,
+#contenido header h1,
+#contenido section h2,
+#contenido [data-product-card] h3 { font-weight: 400; }
+#contenido [data-product-card] h3 { font-family: var(--heading-font); }

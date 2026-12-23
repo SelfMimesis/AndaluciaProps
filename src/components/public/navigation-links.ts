@@ -1,8 +1,5 @@
-export const primaryLinks = [
+export const navigationLinks = [
   ["Catálogo", "/catalogo"],
   ["Nosotros", "/nosotros"],
-  ["Proyectos", "/portfolio"],
+  ["Novedades", "/novedades"],
 ] as const;
-
-export const newsLink = ["Novedades", "/novedades"] as const;
-export const navigationLinks = [...primaryLinks, newsLink] as const;

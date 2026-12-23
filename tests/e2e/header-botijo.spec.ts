@@ -30,16 +30,17 @@ test("el botijo del menú gira con el scroll, se detiene y recupera su orientaci
       .first()
       .evaluate((handle) => (handle as SVGPathElement).getBBox().width);
   const faceOn = await handleWidth();
-  for (const offset of [128, 384]) {
+  const turn = (await page.evaluate(() => innerWidth)) <= 960 ? 1024 : 512;
+  for (const offset of [turn / 4, 3 * turn / 4]) {
     await scrollToY(page, offset);
     await expect.poll(handleWidth).toBeLessThan(faceOn);
     expect(await handleWidth()).toBeGreaterThanOrEqual(faceOn * 0.75);
     await expect(logo.locator("mask use").last()).toHaveAttribute(
       "href",
-      offset === 128 ? /-spout$/ : /-mouth$/,
+      offset === turn / 4 ? /-spout$/ : /-mouth$/,
     );
   }
-  await scrollToY(page, 256);
+  await scrollToY(page, turn / 2);
   await expect.poll(handleWidth).toBe(faceOn);
   await expect.poll(pose).not.toEqual(first);
   const turned = await pose();
@@ -50,9 +51,9 @@ test("el botijo del menú gira con el scroll, se detiene y recupera su orientaci
       ),
   );
   expect(await pose()).toEqual(turned);
-  await scrollToY(page, 512);
+  await scrollToY(page, turn);
   await expect.poll(pose).toEqual(first);
-  await scrollToY(page, 256);
+  await scrollToY(page, turn / 2);
   await expect.poll(pose).toEqual(turned);
 });
 

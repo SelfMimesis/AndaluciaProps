@@ -1,0 +1,123 @@
+@property --arrival-line-visible {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  #contenido:where(:has([data-page-arrival])) :where(h1, [data-arrival-copy], [data-arrival-image]) {
+    animation: content-arrival 480ms ease-out backwards;
+  }
+  #contenido [data-arrival-copy] { animation-delay: 55ms; }
+  #contenido [data-arrival-copy] + [data-arrival-copy] { animation-delay: 110ms; }
+  #contenido [data-arrival-image] { animation-delay: 85ms; }
+  #contenido .heroimage[data-arrival-image] { animation-delay: 0s; }
+  #contenido:has([data-page-arrival="catalog"]) :is(h1, [data-arrival-image]) {
+    animation-duration: 145ms;
+    animation-delay: 0s;
+  }
+  [data-entered]:not([data-opening]) ~ #contenido:has([data-page-arrival]) :is(h1, [data-arrival-copy], [data-arrival-image]) {
+    animation-play-state: paused;
+  }
+  #contenido :is(h1, [data-arrival-copy], [data-arrival-image]):focus-visible {
+    animation: none;
+  }
+  @keyframes content-arrival {
+    /* Keep a trace of the incoming composition while its images and copy settle. */
+    from { opacity: .22; }
+    to { opacity: 1; }
+  }
+
+  /* Each tile follows a real line box, including lines rewrapped by a font or language change. */
+  @keyframes reload-lines {
+    /* Enable the live gradient for the duration of the animation only. */
+    from, to { --arrival-unmasked: initial; }
+    from { translate: 0 1lh; --arrival-line-visible: 0%; }
+    to { translate: 0 0; --arrival-line-visible: 100%; }
+  }
+  @keyframes reload-row {
+    from { translate: 0 .85em; opacity: 0; }
+    to { translate: 0 0; opacity: 1; }
+  }
+  @keyframes reload-image {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  script[data-entry-path] ~ #contenido {
+    --entry-ease: cubic-bezier(.2,.72,.24,1);
+    --entry-lines: reload-lines 820ms var(--entry-ease) backwards;
+  }
+  script[data-entry-path] ~ #contenido :is(h1, [data-arrival-lines] > span, p[data-arrival-copy], p[data-reload-copy]) {
+    --arrival-unmasked: none;
+    mask-image: var(--arrival-unmasked, linear-gradient(black var(--arrival-line-visible), transparent 0));
+    mask-size: 100% 1lh;
+    mask-repeat: repeat-y;
+  }
+  script[data-entry-path] ~ #contenido :is(h1, [data-arrival-lines] > span) {
+    animation: var(--entry-lines);
+    animation-delay: 65ms;
+  }
+  script[data-entry-path] ~ #contenido [data-arrival-lines] > span + span { animation-delay: 140ms; }
+  script[data-entry-path] ~ #contenido :is([data-arrival-copy], [data-arrival-row]) {
+    animation: reload-row 680ms var(--entry-ease) 280ms backwards;
+  }
+  script[data-entry-path] ~ #contenido :is(p[data-arrival-copy], p[data-reload-copy]) {
+    animation: var(--entry-lines);
+    animation-delay: 215ms;
+  }
+  script[data-entry-path] ~ #contenido h1[data-arrival-lines] { animation: none; }
+  script[data-entry-path] ~ #contenido [data-arrival-row]:nth-child(2) { animation-delay: 345ms; }
+  script[data-entry-path] ~ #contenido [data-arrival-row]:nth-child(3) { animation-delay: 410ms; }
+  script[data-entry-path] ~ #contenido [data-arrival-row]:nth-child(4) { animation-delay: 475ms; }
+  script[data-entry-path] ~ #contenido [data-arrival-row]:nth-child(n+5) { animation-delay: 540ms; }
+  script[data-entry-path] ~ #contenido :is([data-arrival-backdrop], [data-arrival-image]) {
+    animation: reload-image 1.15s ease-out 230ms backwards;
+  }
+  script[data-entry-path] ~ #contenido [data-arrival-backdrop] [data-arrival-image] { animation: none; }
+
+  script[data-entry-path] ~ #contenido :is(:focus-visible, :has(:focus-visible)) { animation: none; }
+
+  /* The opening follows the jug independently of React and video decoding. */
+  script[data-home-entry] ~ #contenido .hero :is(h1, [data-arrival-copy]) { animation: none; }
+  script[data-home-entry="pending"] ~ #contenido .hero:not(:focus-within) {
+    & > :is(.hero-copy, .hero-guide, .hero-down) { opacity: 0; }
+  }
+  .hero-video { opacity: 0; transition: opacity 360ms ease-out; }
+  .hero-video[data-playing] { opacity: 1; }
+  script[data-home-entry="playing"] ~ #contenido .hero {
+    --rise-ease: cubic-bezier(.165,.84,.44,1);
+    & :is(h1, .hero-title-line, .hero-intro, .hero-guide h2, .guide-text > div) { overflow: clip; }
+    & .hero-title-line > span { animation: hero-rise 820ms var(--rise-ease) 65ms backwards; }
+    & .hero-title-line + .hero-title-line > span { animation-delay: 140ms; }
+    @media (max-width: 700px) and (max-height: 675px) {
+      & .hero-title-line > span { animation: none; }
+      & .hero-title { animation: hero-rise 820ms var(--rise-ease) 65ms backwards; }
+    }
+    & :is(.hero-intro, .hero-guide h2) > span { animation: hero-rise 820ms var(--rise-ease) 215ms backwards; }
+    & :is(.eyebrow, .herobutton, .hero-down) { animation: hero-lift 680ms var(--rise-ease) 280ms backwards; }
+    & .guide-icon { animation: hero-show 160ms var(--rise-ease) var(--cue) backwards; }
+    & .guide-ring circle {
+      --length: 1;
+      stroke-dasharray: var(--length);
+      animation: hero-trace 290ms ease-in-out var(--cue) backwards;
+    }
+    & .guide-icon .lucide {
+      --length: 72;
+      stroke-dasharray: var(--length);
+      animation: hero-trace 400ms ease-out calc(var(--cue) + 100ms) backwards;
+    }
+    & li:last-child .guide-icon .lucide { --length: 20; }
+    & .guide-text :is(strong, p) { animation: hero-rise 560ms var(--rise-ease) var(--cue) backwards; }
+    & .guide-text p { animation-delay: calc(var(--cue) + 55ms); }
+    & .guide-line {
+      transform-origin: top;
+      animation: hero-join 55ms ease-in-out calc(var(--cue) + 70ms) backwards;
+    }
+  }
+  @keyframes hero-rise { from { transform: translate3d(0,105%,0); } }
+  @keyframes hero-lift { from { translate: 0 12px; opacity: 0; } }
+  @keyframes hero-show { from { opacity: 0; } }
+  @keyframes hero-trace { from { stroke-dashoffset: var(--length); } to { stroke-dashoffset: 0; } }
+  @keyframes hero-join { from { transform: scaleY(0); } }
+}

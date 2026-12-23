@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { StatusBadge } from "./status-badge";
+import { ReadDisplayedActivity } from "@/features/rental/activity";
+import Image from "next/image";
 import { CalendarDays, Package, MessageSquare } from "lucide-react";
 import { DeskForm, ConversationRefresh } from "./form";
 import { QuotePayment } from "./quote-payment";
-import { getTicket, labels, day, money, today } from "@/features/rental/desk";
+import { getTicket, day, money } from "@/features/rental/desk";
 export async function Ticket({
   id,
   staff,
@@ -22,15 +25,16 @@ export async function Ticket({
     page,
   );
   const current = r.quotes.find(
-      (q) =>
-        q.status === "accepted" ||
-        (q.status === "sent" && q.valid_until && q.valid_until >= today()),
+      (q) => q.status === "accepted" || q.status === "sent",
     ),
-    booking = current?.reservations;
+    booking = r.reservations;
   const status = booking?.status ?? r.status;
   return (
     <div className="ticket">
       <ConversationRefresh />
+      {!staff && page === 1 && r.request_activity && r.request_activity.revision > r.request_activity.seen && (
+        <ReadDisplayedActivity ticket={id} revision={r.request_activity.revision} />
+      )}
       <Link
         className="textlink"
         href={staff ? "/admin/solicitudes" : "/cuenta"}
@@ -40,11 +44,7 @@ export async function Ticket({
       <header className="ticket-head">
         <p className="eyebrow">Solicitud · {id.slice(0, 8)}</p>
         <h1>{r.production}</h1>
-        <span className="desk-badge">
-          {r.kind === "visit" && status === "closed"
-            ? "Cita confirmada"
-            : labels[status]}
-        </span>
+        <StatusBadge status={status} label={r.kind === "visit" && status === "closed" ? "Cita confirmada" : undefined} />
       </header>
       <div className="ticket-grid">
         <div>
@@ -60,19 +60,14 @@ export async function Ticket({
                 </dt>
                 <dd>{day(r.pickup)}</dd>
               </div>
+              {r.kind === "visit" && r.visit_time && (
+                <div><dt>Hora de la visita (Madrid)</dt><dd>{r.visit_time.slice(0, 5)}</dd></div>
+              )}
               {r.kind === "rental" && (
                 <>
                   <div>
                     <dt>Última devolución</dt>
                     <dd>{day(r.due)}</dd>
-                  </div>
-                  <div>
-                    <dt>Entrega</dt>
-                    <dd>
-                      {r.transport
-                        ? "Transporte solicitado"
-                        : "Recogida en almacén"}
-                    </dd>
                   </div>
                 </>
               )}
@@ -94,9 +89,9 @@ export async function Ticket({
                     <strong className="piece-name" title={i.item_name}>{i.item_name}</strong>
                     <small>{i.item_sku}</small>
                     <small>
-                      {day(i.pickup)} — {day(i.due)}
+                      {day(i.pickup)} {i.pickup_time?.slice(0, 5)} — {day(i.due)} {i.due_time?.slice(0, 5)}
                     </small>
-                    {staff && r.status !== "closed" && (
+                    {staff && !booking && r.status !== "closed" && (
                       <small>
                         {availability.get(i.line_id) == null
                           ? "Existencias pendientes de inventariar"
@@ -122,10 +117,16 @@ export async function Ticket({
             <section className="desk-section">
               <h2>Revisión del almacén</h2>
               <DeskForm action="review" ticket={id}>
+                {r.kind === "rental" && r.request_items.filter(i => !i.pickup_time || !i.due_time).map(i => (
+                  <fieldset key={i.line_id}><legend>{i.item_name} · {day(i.pickup)} — {day(i.due)}</legend>
+                    <label>Hora de recogida<input type="time" required name={"pickup_time:" + i.line_id} /></label>
+                    <label>Hora de devolución<input type="time" required name={"due_time:" + i.line_id} /></label>
+                  </fieldset>
+                ))}
                 <button className="darkbutton" name="decision" value="accept">
                   {r.kind === "visit" ? "Confirmar cita" : "Aceptar solicitud"}
                 </button>{" "}
-                <button className="lightbutton" name="decision" value="reject">
+                <button className="lightbutton" formNoValidate name="decision" value="reject">
                   Rechazar solicitud
                 </button>
               </DeskForm>
@@ -154,17 +155,6 @@ export async function Ticket({
                 ))}
                 <div className="fields">
                   <label>
-                    Transporte (€)
-                    <input
-                      name="transport"
-                      type="number"
-                      min="0"
-                      step=".01"
-                      defaultValue="0"
-                      required
-                    />
-                  </label>
-                  <label>
                     Impuesto (%)
                     <input
                       name="tax"
@@ -177,10 +167,6 @@ export async function Ticket({
                     />
                   </label>
                 </div>
-                <label>
-                  Válido hasta
-                  <input name="until" type="date" min={today()} required />
-                </label>
                 <button className="darkbutton">
                   Enviar presupuesto al cliente
                 </button>
@@ -191,15 +177,11 @@ export async function Ticket({
             .filter((q) => q.snapshot)
             .map((q) => {
               const s = q.snapshot!;
-              const expired = q.status === "sent" && q.valid_until! < today();
               return (
                 <section className="desk-section offer" key={q.id}>
                   <p className="eyebrow">Presupuesto · {q.id.slice(0, 8)}</p>
                   <h2>{money(s.total)}</h2>
-                  <p>
-                    {expired ? "Caducado" : labels[q.status]} · Válido hasta{" "}
-                    {q.valid_until && day(q.valid_until)}
-                  </p>
+                  <StatusBadge status={q.status} />
                   <dl className="offer-lines">
                     {q.quote_items.map((i) => (
                       <div key={i.id}>
@@ -222,10 +204,10 @@ export async function Ticket({
                         <dd>−{money(s.discount)}</dd>
                       </div>
                     )}
-                    <div>
+                    {s.transport > 0 && <div>
                       <dt>Transporte</dt>
                       <dd>{money(s.transport)}</dd>
-                    </div>
+                    </div>}
                     <div>
                       <dt>Impuesto ({s.tax} %)</dt>
                       <dd>{money(s.vat)}</dd>
@@ -239,17 +221,6 @@ export async function Ticket({
                   <Link className="textlink" href={"/presupuestos/" + q.id}>
                     Versión para imprimir o guardar PDF ↗
                   </Link>
-                  {!staff && q.status === "sent" && !expired && (
-                    <DeskForm action="reply" ticket={id}>
-                      <input type="hidden" name="offer" value={q.id} />
-                      <button className="darkbutton" name="accept" value="yes">
-                        Aceptar presupuesto
-                      </button>{" "}
-                      <button className="lightbutton" name="accept" value="no">
-                        Rechazar presupuesto
-                      </button>
-                    </DeskForm>
-                  )}
                   {staff &&
                     r.status === "in_review" &&
                     ["sent", "accepted"].includes(q.status) &&
@@ -258,7 +229,7 @@ export async function Ticket({
                         <summary>Revisar condiciones</summary>
                         <p>
                           Al retirar esta versión podrás emitir un nuevo
-                          presupuesto que el cliente tendrá que aceptar.
+                          presupuesto.
                         </p>
                         <DeskForm action="withdraw" ticket={id}>
                           <input type="hidden" name="offer" value={q.id} />
@@ -268,13 +239,6 @@ export async function Ticket({
                         </DeskForm>
                       </details>
                     )}
-                  {staff && q.status === "accepted" && !q.reservations && (
-                    <DeskForm action="book" ticket={id}>
-                      <button className="darkbutton">
-                        Confirmar reserva y comprobar stock
-                      </button>
-                    </DeskForm>
-                  )}
                 </section>
               );
             })}
@@ -339,6 +303,12 @@ export async function Ticket({
                     }).format(new Date(m.created_at))}
                   </small>
                   <p>{m.body}</p>
+                  {m.request_message_images && (!Array.isArray(m.request_message_images) || m.request_message_images.length > 0) && (
+                    <a href={"/api/conversacion/imagen/"+m.id} target="_blank" rel="noopener noreferrer">
+                      <Image src={"/api/conversacion/imagen/"+m.id} alt="Imagen adjunta" width={240} height={180}
+                        unoptimized style={{objectFit:"contain",objectPosition:"left",maxWidth:"100%"}} />
+                    </a>
+                  )}
                 </article>
               ))
             )}
@@ -356,8 +326,9 @@ export async function Ticket({
           <DeskForm action="message" ticket={id}>
             <label>
               Tu mensaje
-              <textarea required name="message" maxLength={3000} rows={3} />
+              <textarea name="message" maxLength={3000} rows={3} />
             </label>
+            <label>Adjuntar imagen<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
             <button className="darkbutton">Enviar mensaje</button>
           </DeskForm>
         </section>

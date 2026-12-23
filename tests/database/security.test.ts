@@ -88,7 +88,7 @@ it("limita mensajes, registra las transiciones y entrega correo con permisos mí
     production: "Proyecto de prueba",
     transport: false,
     items: [
-      { id: piece, quantity: 1, pickup: "2040-01-02", due: "2040-01-03" },
+      { id: piece, quantity: 1, pickup_time:"08:00", due_time:"17:00", pickup: "2040-01-02", due: "2040-01-03" },
     ],
   };
   const [{ ticket }] = (

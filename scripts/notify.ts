@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { deliverRequestMail } from "./request-mail.mjs";
+import { adminMailbox } from "./mail-policy.mjs";
 import { z } from "zod";
 // Process committed outbox rows. Resend's idempotency key also covers simultaneous workers.
 async function main() {
@@ -49,7 +50,7 @@ async function main() {
         body: JSON.stringify({
           ...message,
           from: env.MAIL_FROM,
-          to: [message.to],
+          to: [adminMailbox],
         }),
         signal: AbortSignal.timeout(15000),
       });

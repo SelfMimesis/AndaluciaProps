@@ -1,17 +1,36 @@
 "use client";
 import { useEffect, useRef } from "react";
 import type { Query } from "@/features/catalog/model";
-import { track } from "./browser";
+import { choice, track } from "./browser";
 import { categories, type Filter } from "./policy";
 
 export function CatalogMeasurement({
   query,
   total,
+  root = "",
 }: {
   query: Query;
   total: number;
+  root?: string;
 }) {
   const previous = useRef<Query | null>(null);
+  const recorded = useRef("");
+  useEffect(() => {
+    if (recorded.current !== root) recorded.current = "";
+    function count() {
+      if (!root || recorded.current === root || !choice()?.ga) return;
+      recorded.current = root;
+      void fetch("/api/catalogo/visitas", {
+        method: "POST",
+        headers: { "x-category": encodeURIComponent(root) },
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      }).catch(() => {});
+    }
+    count();
+    window.addEventListener("ap-consent-changed", count);
+    return () => window.removeEventListener("ap-consent-changed", count);
+  }, [root]);
   useEffect(() => {
     const old = previous.current;
     previous.current = query;

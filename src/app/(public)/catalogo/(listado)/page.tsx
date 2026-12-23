@@ -1,3 +1,4 @@
+import { PageArrival } from "@/components/public/page-motion";
 import Link from "next/link";
 import { CatalogMeasurement } from "@/features/measurement/catalog";
 import { measurementConfig } from "@/features/measurement/config";
@@ -32,9 +33,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const canonical = !filtered && q.page > 1 ? "/catalogo?pagina=" + q.page : "/catalogo";
   return {
     title: q.page > 1 && !filtered ? "Catálogo · Página " + q.page : "Catálogo",
-    description: "Explora el mobiliario y atrezzo de alquiler de Andalucía Props.",
+    description: "Explora el mobiliario y atrezo de alquiler de Andalucía Props.",
     alternates: { canonical },
-    openGraph: { title: "Catálogo de atrezzo · Andalucía Props", url: canonical, type: "website", images: ["/sample/hero.webp"] },
+    openGraph: { title: "Catálogo de atrezo · Andalucía Props", url: canonical, type: "website", images: ["/sample/hero.webp"] },
     ...(filtered && { robots: { index: false, follow: true } }),
   };
 }
@@ -86,7 +87,9 @@ export default async function Catalog({
   );
   return (
     <section className={s.catalog}>
-      {measurementConfig(process.env) && <CatalogMeasurement query={q} total={total} />}
+      <PageArrival path="/catalogo" />
+      {measurementConfig(process.env) && <CatalogMeasurement query={q} total={total}
+        root={roots.includes(branch) ? branch : ""} />}
       <header className={s.top}>
         <div className={s.title}>
           <h1>Catálogo</h1>
@@ -99,8 +102,10 @@ export default async function Catalog({
           <input
             name="q"
             type="search"
-            aria-label="Buscar por nombre o referencia"
-            placeholder="Buscar por nombre, material o referencia"
+            autoComplete="off"
+            enterKeyHint="search"
+            aria-label="Nombre, material o estilo"
+            placeholder="Nombre, material o estilo"
             defaultValue={q.q}
             maxLength={150}
           />
@@ -189,9 +194,10 @@ export default async function Catalog({
             </div>
           )}
           {products.length ? (
-            <CatalogStream query={q} localMedia={!!process.env.AP_LOCAL_MEDIA_ROOT} key={JSON.stringify([catalogUrl(q), products.map(p=>p.id), total])} ids={products.map(p=>p.id)} url={catalogUrl(q)} firstPage={loadedPage} more={loadedPage < last}>
-              {products.map((p) => (
-                <ProductCard key={p.id} product={p} query={q} />
+            <CatalogStream query={q} localMedia={!!process.env.AP_LOCAL_MEDIA_ROOT || process.env.AP_REVISION_LIVE === "1"} key={JSON.stringify([catalogUrl(q), products.map(p=>p.id), total])} ids={products.map(p=>p.id)} url={catalogUrl(q)} firstPage={loadedPage} more={loadedPage < last}>
+              {products.map((p, index) => (
+                <ProductCard key={p.id} product={p} priority={index === 0}
+                  query={{ ...q, page: q.page + Math.floor(index / pageSize) }} />
               ))}
             </CatalogStream>
           ) : (
@@ -199,7 +205,7 @@ export default async function Catalog({
               <h2>Sin piezas en esta búsqueda</h2>
               <p>
                 {q.pickup
-                  ? "Solo se incluyen piezas con existencias verificadas para esas fechas."
+                  ? "Prueba con otras fechas o cambia los filtros de búsqueda."
                   : "Prueba a quitar algún filtro o a cambiar el texto de búsqueda."}
               </p>
               <Link href="/catalogo" className="textlink">

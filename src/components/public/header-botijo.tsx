@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef } from "react";
 
-const pixelsPerTurn = 512;
+const desktopPixelsPerTurn = 512;
+const mobilePixelsPerTurn = 1024;
 
 function handleOutline(left: number, right: number) {
   return `M-4 23C-4 20.5 ${-left} 17 ${-left} 11.2C${-left} 5.7 ${-left * 0.57} 2 0 2C${right * 0.57} 2 ${right} 5.7 ${right} 11.2C${right} 17 4 20.5 4 23L5 26H-5Z`;
@@ -16,7 +17,7 @@ function opening(center: number, radius: number, separation = 0) {
   return `M${center} ${12.4 - height}a${radius} ${ry} 0 0 1 0 ${2 * height}a${radius} ${ry} 0 0 1 0 ${-2 * height}Z`;
 }
 
-function orientation(scrollY: number) {
+function orientation(scrollY: number, pixelsPerTurn = desktopPixelsPerTurn) {
   const angle =
     ((Math.max(0, scrollY) % pixelsPerTurn) / pixelsPerTurn) * 2 * Math.PI;
   const side = Math.cos(angle);
@@ -46,46 +47,76 @@ function orientation(scrollY: number) {
 
 const resting = orientation(0);
 
-export function HeaderBotijo() {
+export function HeaderBotijo({ overFooter }: { overFooter: boolean }) {
   const id = useId();
   const wall = useRef<SVGPathElement>(null);
   const face = useRef<SVGPathElement>(null);
   const rear = useRef<SVGUseElement>(null);
   const front = useRef<SVGUseElement>(null);
+  const turns = useRef(0);
 
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const compactHeader = matchMedia("(max-width: 960px)");
     function place(node: SVGUseElement | null, part: typeof resting.front) {
       if (!node) return;
       const shape = `#${id}-${part.name}`;
       if (node.getAttribute("href") !== shape) node.setAttribute("href", shape);
       node.setAttribute("transform", part.transform);
     }
-    function draw() {
-      const pose = orientation(reduced.matches ? 0 : window.scrollY);
+    function draw(value: number) {
+      turns.current = value;
+      const pose = orientation(value, 1);
       wall.current?.setAttribute("d", pose.wall);
       face.current?.setAttribute("d", pose.face);
       place(rear.current, pose.rear);
       place(front.current, pose.front);
     }
+    let frame = 0;
+    const scrollTurns = () => window.scrollY /
+      (compactHeader.matches ? mobilePixelsPerTurn : desktopPixelsPerTurn);
+    // Blend back into the scroll-driven angle as the visitor leaves the footer.
+    const origin = window.scrollY;
+    const difference = turns.current - scrollTurns();
+    const offset = difference - Math.round(difference);
+    function followScroll() {
+      if (!overFooter && !reduced.matches) {
+        const weight = Math.max(0, 1 - Math.abs(window.scrollY - origin) / 160);
+        draw(scrollTurns() + (origin > 0 ? weight * offset : 0));
+      }
+    }
     function syncMotion() {
-      window.removeEventListener("scroll", draw);
-      if (!reduced.matches)
-        window.addEventListener("scroll", draw, { passive: true });
-      draw();
+      cancelAnimationFrame(frame);
+      if (reduced.matches) return draw(0);
+      if (!overFooter) return followScroll();
+      const start = turns.current;
+      const end = Math.ceil(start);
+      if (end === start) return draw(end);
+      const since = performance.now();
+      const duration = 180 + 480 * (end - start);
+      function settle(now: number) {
+        const t = Math.min(1, (now - since) / duration);
+        draw(end - (end - start) * (1 - t) ** 2);
+        if (t < 1) frame = requestAnimationFrame(settle);
+      }
+      frame = requestAnimationFrame(settle);
     }
     syncMotion();
+    window.addEventListener("scroll", followScroll, { passive: true });
     reduced.addEventListener("change", syncMotion);
+    compactHeader.addEventListener("change", syncMotion);
     return () => {
-      window.removeEventListener("scroll", draw);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", followScroll);
       reduced.removeEventListener("change", syncMotion);
+      compactHeader.removeEventListener("change", syncMotion);
     };
-  }, [id]);
+  }, [id, overFooter]);
 
   return (
     <svg
       className="header-botijo"
-      viewBox="0 0 48 64"
+      viewBox="7 0 34 64"
       fill="currentColor"
       aria-hidden="true"
       focusable="false"
@@ -121,14 +152,16 @@ export function HeaderBotijo() {
             fillRule="evenodd"
             d="M24 21.6C21.5 21.6 20.1 23.1 17.6 24.7C11.3 28.5 7 31.7 7 38.6C7 44.6 10 52.3 13.4 57.4C15 59.9 18.5 60.8 24 60.8S33 59.9 34.6 57.4C38 52.3 41 44.6 41 38.6C41 31.7 36.7 28.5 30.4 24.7C27.9 23.1 26.5 21.6 24 21.6ZM11.5 32.6C18 34.8 30 34.8 36.5 32.6C32.4 37.2 15.6 37.2 11.5 32.6Z"
           />
-          <use
-            ref={front}
-            href={`#${id}-${resting.front.name}`}
-            transform={resting.front.transform}
-          />
+          <g data-botijo-spout="">
+            <use
+              ref={front}
+              href={`#${id}-${resting.front.name}`}
+              transform={resting.front.transform}
+            />
+          </g>
         </mask>
       </defs>
-      <rect width="48" height="64" mask={`url(#${id}-clay)`} />
+      <rect id="ap-botijo-silhouette" width="48" height="64" mask={`url(#${id}-clay)`} />
     </svg>
   );
 }

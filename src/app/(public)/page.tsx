@@ -1,30 +1,37 @@
+import { ProductGallery } from "@/components/public/product-gallery";
 import { configured } from "@/lib/supabase";
 import { sample, search } from "@/features/catalog/repository";
 import { catalogUrl, emptyQuery } from "@/features/catalog/model";
 import { featuredCategories } from "@/features/catalog/featured";
 import { Hero } from "@/components/public/hero";
+import { WarehouseIntro } from "@/components/public/warehouse-intro";
 import { HomeGallery } from "@/components/public/home-gallery";
 import { HomeGalleryCard } from "@/components/public/home-gallery-card";
+import { companyCopy } from "@/features/i18n/company-copy";
+import { organization } from "@/features/editorial/public-profile";
+
 export const metadata = {
+  description: companyCopy.profile.es,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", locale: "es_ES", url: "/", title: "Andalucía Props · Alquiler de atrezzo",
-    description: "Archivo de mobiliario y atrezzo en Utrera para cine, publicidad y escena.", images: ["/sample/hero.webp"] },
+  openGraph: { type: "website", locale: "es_ES", url: "/", title: "Andalucía Props · Alquiler de atrezo",
+    description: companyCopy.profile.es, images: ["/sample/hero.webp"] },
 };
 export default async function Home() {
-  const [{ hero }, { products }] = await Promise.all([
+  const [{ hero }, { products }, entity] = await Promise.all([
     sample(),
     search(emptyQuery, 10),
+    organization(),
   ]);
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": "Organization", name: "Andalucía Props",
-        url: new URL("/", site).href, logo: new URL("/icon.svg", site).href,
+        "@context": "https://schema.org", ...entity,
       }).replace(/</g, "\\u003c") }} />
       <Hero photo={hero} />
+      <WarehouseIntro />
       <HomeGallery
         id="categorias"
+        layout="full-width"
         title="Categorías"
         catalogLink="Ver el catálogo"
       >
@@ -38,23 +45,7 @@ export default async function Home() {
           />
         ))}
       </HomeGallery>
-      <HomeGallery
-        id="ultimas-incorporaciones"
-        title={configured ? "Últimas incorporaciones" : "Selección del archivo"}
-        catalogLink="Ver las piezas"
-      >
-        {products.map((p, index) => (
-          <HomeGalleryCard
-            key={p.id}
-            index={index}
-            name={p.name}
-            href={"/catalogo/" + p.slug}
-            image={p.images[0] ?? null}
-            detail={p.categories[0]}
-            product={{ id: p.id, slug: p.slug, name: p.name }}
-          />
-        ))}
-      </HomeGallery>
+      <ProductGallery id="ultimas-incorporaciones" layout="full-width" title={configured ? "Últimas incorporaciones" : "Selección del archivo"} products={products} />
     </>
   );
 }

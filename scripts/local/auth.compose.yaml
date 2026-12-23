@@ -1,4 +1,16 @@
 services:
+  rest:
+    image: postgrest/postgrest:v16.6@sha256:5ce030c153500fe90ba157da4da8ba99ab51d3bc7b95e071bd0b544b67a632f7
+    restart: on-failure:3
+    ports:
+      - "127.0.0.1:${REST_PORT:?}:3000"
+    environment:
+      - PGRST_DB_URI
+      - PGRST_JWT_SECRET
+      - PGRST_DB_SCHEMAS
+      - PGRST_DB_ANON_ROLE
+      - PGRST_DB_EXTRA_SEARCH_PATH
+      - PGRST_LOG_LEVEL
   auth:
     image: supabase/gotrue:v2.199.0@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
     restart: on-failure:3

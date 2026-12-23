@@ -4,6 +4,8 @@ import { measurementConfig } from "@/features/measurement/config";
 import { LanguageSelect } from "@/features/i18n/language-select";
 import { requireStaff } from "@/lib/supabase";
 import { signOut } from "@/app/(public)/acceso/actions";
+// Supabase can be configured at runtime, after the private build is compiled.
+export const dynamic = "force-dynamic";
 export default async function Layout({
   children,
 }: {
@@ -26,7 +28,8 @@ export default async function Layout({
             ["Categorías", "/admin/categorias"],
             ["Solicitudes", "/admin/solicitudes"],
             ["Calendario del equipo", "/admin/calendario"],
-            ["Contenidos", "/admin/contenidos"],
+            ["Ventanas emergentes", "/admin/contenidos"],
+            ["Cuaderno de identidad", "/admin/identidad"],
             ...(owner ? [["Datos de la empresa", "/admin/ajustes"]] : []),
           ].map(([name, url]) => (
             <Link key={url} href={url}>

@@ -38,6 +38,9 @@ const config: NextConfig = {
     },
   }),
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/admin/identidad/recursos/*": ["./presentacion/Instagram/**/*", "./presentacion/Papeleria/**/*", "./presentacion/Utrera-Serif-1.208.zip"],
+  },
   skipTrailingSlashRedirect: true,
   devIndicators: false,
   agentRules: false,

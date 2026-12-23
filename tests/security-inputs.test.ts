@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import sharp from "sharp";
+import { readFile } from "node:fs/promises";
 import { encodeCatalogPhoto } from "../src/lib/catalog-photo";
 import { importCsv } from "../src/app/(admin)/admin/productos/importar/actions";
 import { reminderMessage } from "../scripts/calendar-reminders.mjs";
@@ -22,6 +23,13 @@ it("convierte fotos, limita píxeles y rechaza contenido sin imagen", async () =
   await expect(
     encodeCatalogPhoto(Buffer.from("Archivo incompleto"), 64),
   ).rejects.toThrow();
+});
+it("conserva los fotogramas, la duración y el bucle del GIF de la ventana", async () => {
+  const gif = await readFile("public/marca/botijo.gif");
+  const original = await sharp(gif).metadata();
+  const result = await sharp(await encodeCatalogPhoto(gif, 48000000, true)).metadata();
+  expect(original.pages).toBeGreaterThan(1);
+  expect(result).toMatchObject({ format: "webp", pages: original.pages, delay: original.delay, loop: original.loop });
 });
 it("comprueba todas las cabeceras antes de escribir ninguna fila", async () => {
   const header = "ID,Versión,Nombre,Slug,SKU,Descripción,Estado";

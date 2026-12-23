@@ -38,6 +38,11 @@ export interface TableRows {
     created_at: string;
     updated_at: string;
   };
+  category_visits: {
+    category: string;
+    visit_day: string;
+    visits: number;
+  };
   customers: {
     id: string;
     user_id: string | null;
@@ -46,6 +51,7 @@ export interface TableRows {
     company: string | null;
     created_at: string;
     updated_at: string;
+    mobile: string | null;
   };
   discount_codes: {
     id: string;
@@ -60,7 +66,7 @@ export interface TableRows {
   };
   inventory: {
     product_id: string;
-    quantity: number | null;
+    quantity: number;
     verified: boolean;
     location: string | null;
     condition: string | null;
@@ -103,6 +109,8 @@ export interface TableRows {
     status: "draft" | "published" | "archived";
     created_at: string;
     updated_at: string;
+    homepage_popup: boolean;
+    popup_page: string;
   };
   notification_outbox: {
     id: string;
@@ -118,6 +126,28 @@ export interface TableRows {
   photo_palettes: {
     storage_path: string;
     colors: number[];
+    extraction_version: number;
+  };
+  popup_subscriptions: {
+    email: string;
+    popup_id: string;
+    consent_at: string;
+  };
+  popups: {
+    id: string;
+    title: string;
+    body: string;
+    cover_path: string | null;
+    popup_page: string;
+    format: string;
+    theme: string;
+    link_url: string;
+    link_label: string;
+    newsletter: boolean;
+    status: string;
+    updated_at: string;
+    photo_position: string;
+    deleted_at: string | null;
   };
   product_attributes: {
     product_id: string;
@@ -225,6 +255,12 @@ export interface TableRows {
     requested_coupon: string | null;
     kind: string;
     project_id: string | null;
+    visit_time: string | null;
+  };
+  request_activity: {
+    request_id: string;
+    revision: number;
+    seen: number;
   };
   request_items: {
     request_id: string;
@@ -237,6 +273,12 @@ export interface TableRows {
     line_id: string;
     pickup: string;
     due: string;
+    pickup_time: string | null;
+    due_time: string | null;
+  };
+  request_message_images: {
+    message_id: string;
+    image_base64: string;
   };
   request_messages: {
     id: string;
@@ -269,6 +311,7 @@ export interface TableRows {
     created_at: string;
     updated_at: string;
     manual_submission: string | null;
+    request_id: string | null;
   };
   site_settings: {
     key: string;

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{Encuadre de portada}} · Andalucía Props</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f6f7f2; color: #20362a; font: 16px/1.45 system-ui, sans-serif }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); min-height: 100svh }
+  figure { margin: 0; background: #24352e; display: grid; place-items: center; padding: 18px }
+  figure img { display: block; max-width: 100%; width: auto; height: min(924px, calc(100svh - 36px)); object-fit: contain; color: #fff }
+  section { width: min(100%, 460px); padding: clamp(24px, 4vw, 64px); align-self: center; justify-self: center }
+  h1 { margin: 0; font: 400 clamp(32px, 3.8vw, 54px)/1.05 Georgia, serif }
+  .size { margin: 10px 0 30px; color: #526055; font-variant-numeric: tabular-nums }
+  label { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 8px 0; border-top: 1px solid #cad0c5; font-weight: 600 }
+  output { font-weight: 400; direction: ltr; font-variant-numeric: tabular-nums }
+  input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: #375843; direction: ltr; cursor: pointer }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 20px }
+  button { min-height: 44px; padding: 8px 16px; border: 1px solid #20362a; border-radius: 2px; font: inherit; cursor: pointer }
+  #save { background: #20362a; color: #fff }
+  #save:disabled { opacity: .6; cursor: progress }
+  #reset { background: transparent; color: inherit; border-color: transparent; text-decoration: underline; text-underline-offset: .2em }
+  :focus-visible { outline: 2px solid #8b563c; outline-offset: 3px }
+  [role="alert"] { color: #842e20 }
+  @media (max-width: 680px) {
+    main { grid-template-columns: 1fr; align-content: start }
+    figure { padding: 10px }
+    figure img { height: min(460px, 45svh) }
+    section { padding: 16px 20px }
+    h1 { font-size: 30px }
+    .size { margin: 4px 0 12px }
+    .actions { margin-top: 10px }
+  }
+</style>
+<main>
+  <figure><img id="photo" width="412" height="924" alt="{{Portada móvil}}"></figure>
+  <section>
+    <h1>{{Encuadre de portada}}</h1>
+    <p class="size">{{Portada móvil}} · <bdi>412 × 924 px</bdi></p>
+    <form>
+      <label for="zoom"><span>{{Zoom}}</span><output for="zoom">100 %</output><input id="zoom" type="range" min="40" max="250" value="100" data-unit="%"></label>
+      <label for="x"><span>{{Posición horizontal}} (X)</span><output for="x">0 px</output><input id="x" type="range" min="-500" max="500" value="0" data-unit="px"></label>
+      <label for="y"><span>{{Posición vertical}} (Y)</span><output for="y">0 px</output><input id="y" type="range" min="-650" max="650" value="0" data-unit="px"></label>
+      <label for="shade"><span>{{Oscurecer fondo}}</span><output for="shade">0 %</output><input id="shade" type="range" min="0" max="80" value="0" data-unit="%"></label>
+      <div class="actions">
+        <button id="save" type="button" disabled>{{Descargar captura}}</button>
+        <button id="reset" type="reset">{{Restablecer}}</button>
+      </div>
+      <p role="alert" hidden>{{No se pudo cargar la vista previa.}}</p>
+    </form>
+  </section>
+</main>
+<script>
+  const form = document.querySelector("form");
+  const inputs = [...form.querySelectorAll("input")];
+  let photo = document.querySelector("#photo");
+  const save = document.querySelector("#save");
+  const error = document.querySelector('[role="alert"]');
+  const initial = new URLSearchParams(location.search);
+  for (const input of inputs) {
+    if (initial.has(input.id)) input.value = initial.get(input.id);
+  }
+  let latest = "", busy = false;
+  async function render() {
+    for (const input of inputs) input.previousElementSibling.value = input.value + " " + input.dataset.unit;
+    latest = new URLSearchParams(inputs.map(input => [input.id, input.value])).toString();
+    history.replaceState(null, "", "?" + latest);
+    save.disabled = true;
+    if (busy) return;
+    busy = true;
+    let requested;
+    do {
+      requested = latest;
+      try {
+        const next = new Image();
+        next.src = "/portada.png?" + requested;
+        await next.decode();
+        if (requested === latest) {
+          // Reuse the decoded image so the export always matches what is on screen.
+          next.id = photo.id;
+          next.alt = photo.alt;
+          photo.replaceWith(next);
+          photo = next;
+          error.hidden = true;
+          save.disabled = requested !== latest;
+        }
+      } catch {
+        error.hidden = false;
+      }
+    } while (requested !== latest);
+    busy = false;
+  }
+  form.addEventListener("input", render);
+  form.addEventListener("reset", () => requestAnimationFrame(render));
+  save.addEventListener("click", () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = photo.naturalWidth;
+    canvas.height = photo.naturalHeight + 68;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(photo, 0, 0);
+    ctx.fillStyle = "#f6f7f2";
+    ctx.fillRect(0, photo.naturalHeight, canvas.width, 68);
+    ctx.fillStyle = "#20362a";
+    ctx.textAlign = "center";
+    ctx.direction = document.documentElement.dir;
+    ctx.font = "16px system-ui";
+    ctx.fillText("412 × 924 px · {{Zoom}} " + inputs[0].value + " %", canvas.width / 2, photo.naturalHeight + 25);
+    ctx.fillText("X " + inputs[1].value + " px · Y " + inputs[2].value +
+      " px · {{Oscurecer fondo}} " + inputs[3].value + " %", canvas.width / 2, photo.naturalHeight + 50, canvas.width - 16);
+    const link = document.createElement("a");
+    link.download = "portada-412x924-" + inputs.map(input => input.id + input.value).join("-") + ".png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  });
+  render();
+</script>
+</html>

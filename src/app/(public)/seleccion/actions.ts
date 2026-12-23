@@ -5,7 +5,6 @@ const schema = z.object({
   submission: z.uuid(),
   production: z.string().trim().min(1).max(240),
   notes: z.string().max(3000),
-  transport: z.boolean(),
   items: z
     .array(
       z
@@ -13,9 +12,11 @@ const schema = z.object({
           id: z.union([z.uuid(), z.string().regex(/^\d{1,15}$/)]),
           pickup: z.iso.date(),
           due: z.iso.date(),
+          pickup_time: z.iso.time({precision: -1}),
+          due_time: z.iso.time({precision: -1}),
           quantity: z.number().int().min(1).max(9999),
         })
-        .refine((line) => line.due >= line.pickup),
+        .refine((line) => line.due > line.pickup || (line.due === line.pickup && line.due_time > line.pickup_time)),
     )
     .min(1)
     .max(200),

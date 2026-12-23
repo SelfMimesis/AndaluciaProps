@@ -44,7 +44,7 @@ export const blankProduct: ProductInput = {
   sku: "",
   description: "",
   status: "draft",
-  quantity: null,
+  quantity: 1,
   verified: false,
   location: "",
   notes: "",

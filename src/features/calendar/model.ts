@@ -8,21 +8,33 @@ export const kinds = {
 } as const;
 export type Kind = keyof typeof kinds;
 export type CalendarProject = { id: string; name: string; color_slot: number };
+// The warehouse groups requests by name. Keep the oldest colour when another
+// account adds the same production, while retaining each ID for editing.
+export function calendarColorGroups(projects: readonly CalendarProject[]) {
+  const groups = new Map<string, CalendarProject>();
+  const key = (name: string) => name.trim().replace(/\s+/gu, " ").toLocaleLowerCase("es");
+  for (const project of projects) {
+    const name = key(project.name);
+    const first = groups.get(name);
+    if (!first || project.color_slot < first.color_slot) groups.set(name, project);
+  }
+  return new Map(projects.map(p => [p.id, groups.get(key(p.name))!]));
+}
 export type RentalMovement = {
   source_id: string;
   request_id: string | null;
   project_id: string | null;
   status: string;
   status_label: string;
-  kind: "recogida" | "entrega";
+  kind: Kind;
   day: string;
   units: number;
+  at_time: string | null;
 };
 export type CalendarPeriod = {
   events: TeamEvent[];
   projects: CalendarProject[];
   movements: RentalMovement[];
-  occupancy: { day: string; units: number }[];
   rentals: RentalGroups;
   groupCount: number;
 };

@@ -23,7 +23,6 @@ import {
   ChevronRight,
   Plus,
   PackageOpen,
-  Boxes,
   Truck,
   Search,
   SlidersHorizontal,
@@ -33,6 +32,7 @@ import {
   edit,
   kinds,
   projectColors,
+  calendarColorGroups,
   visibleKind,
   shift,
   wall,
@@ -48,6 +48,7 @@ import {
   type Kind,
   type TeamEvent,
 } from "@/features/calendar/model";
+import { MovementTimeEditor } from "./movement-time-editor";
 import { CalendarEditor } from "./calendar-editor";
 import { CalendarRentals, RentalFilters } from "./calendar-rentals";
 import "./team-calendar.css";
@@ -132,7 +133,6 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
     rows: TeamEvent[];
     projects: CalendarProject[];
     movements: RentalMovement[];
-    occupancy: CalendarPeriod["occupancy"];
     rentals: CalendarPeriod["rentals"];
     groupCount: number;
     failed: boolean;
@@ -156,11 +156,12 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
       ]),
     );
   }, [result?.projects]);
+  const colorGroups = useMemo(() => calendarColorGroups(result?.projects ?? emptyProjects), [result?.projects]);
   const periodProjects = useMemo(() => {
     const ids = new Set([...rows, ...movements].map((r) => r.project_id));
-    const entries = Array.from(projects.values()).filter((p) => ids.has(p.id));
+    const entries = [...new Set([...colorGroups].filter(([id]) => ids.has(id)).map(([, group]) => group))];
     return ids.has(null) ? [...entries, undefined] : entries;
-  }, [rows, movements, projects]);
+  }, [rows, movements, colorGroups]);
   const loading =
       !result || result.range !== range || result.revision !== revision,
     failed = !loading && result?.failed;
@@ -170,7 +171,7 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
     [query, search] = useState(""),
     [person, choose] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [showStock, toggleStock] = useState(true);
+  const [movement, setMovement] = useState<RentalMovement | null>(null);
   const refresh = useCallback(() => tick((n) => n + 1), []);
   useEffect(() => {
     if (!range) return;
@@ -185,7 +186,6 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
         events: rows,
         projects,
         movements,
-        occupancy,
         rentals,
         groupCount,
       }) => {
@@ -196,7 +196,6 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
             rows,
             projects,
             movements,
-            occupancy,
             rentals,
             groupCount,
             failed: false,
@@ -209,7 +208,6 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
             revision,
             rows: prev?.range === range ? prev.rows : [],
             movements: prev?.range === range ? prev.movements : [],
-            occupancy: prev?.range === range ? prev.occupancy : [],
             rentals: prev?.range === range ? prev.rentals : [],
             groupCount: prev?.range === range ? prev.groupCount : 0,
             projects: prev?.projects ?? emptyProjects,
@@ -272,7 +270,7 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
         .toLowerCase();
     const q = fold(query.trim());
     function appearance(id: string | null, kind: Kind, detail: string) {
-      const project = id ? projects.get(id) : undefined;
+      const project = id ? colorGroups.get(id) : undefined;
       const colors = projectColors(project);
       return {
         backgroundColor: colors.fill,
@@ -296,9 +294,9 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
       ...appearance(r.project_id, visibleKind(r.kind), r.assignee),
     }));
     const automatic = movements.map((m) => ({
-      id: [m.source_id, m.kind, m.day].join("/"),
+      id: [m.source_id, m.kind, m.day, m.at_time].join("/"),
       title:
-        m.status === "in_review"
+        m.kind === "evento" ? "Visita al almacén" : m.status === "in_review"
           ? m.kind === "recogida"
             ? "Recogida prevista"
             : "Devolución prevista"
@@ -307,8 +305,8 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
             : "Devolución al almacén",
       assignee: "",
       searchText: (m.request_id ?? m.source_id).slice(0, 8),
-      allDay: true,
-      start: m.day,
+      allDay: !m.at_time,
+      start: m.at_time ? m.day + "T" + m.at_time : m.day,
       editable: false,
       sourceHref: m.request_id
         ? "/admin/solicitudes/" + m.request_id
@@ -318,7 +316,7 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
       ...appearance(
         m.project_id,
         m.kind,
-        m.status_label +
+        m.kind === "evento" ? "Cita confirmada" : m.status_label +
           " · " +
           m.units +
           (m.units === 1 ? " unidad" : " unidades"),
@@ -339,31 +337,7 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
             ].join(" "),
           ).includes(q)),
     );
-  }, [active, person, query, rows, movements, projects]);
-  const displayedEvents = useMemo(() => {
-    const stock =
-      result?.range === range && result && showStock ? result.occupancy : [];
-    return [
-      ...events,
-      ...stock
-        .filter((d) => d.units > 0)
-        .map((d) => ({
-          id: "stock/" + d.day,
-          title:
-            d.units +
-            (d.units === 1
-              ? " unidad comprometida"
-              : " unidades comprometidas"),
-          start: d.day,
-          allDay: true,
-          editable: false,
-          backgroundColor: "#f4f3ef",
-          borderColor: "#807660",
-          textColor: "#514a3b",
-          extendedProps: { stockDay: d.day, units: d.units },
-        })),
-    ];
-  }, [result, range, events, showStock]);
+  }, [active, person, query, rows, movements, colorGroups]);
   const showDayRentals = (day: string) => {
     setView("timeGridDay");
     calendar.current?.getApi().changeView("timeGridDay", day);
@@ -531,13 +505,6 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
                 </button>
               );
             })}
-            <button
-              aria-pressed={showStock}
-              onClick={() => toggleStock(!showStock)}
-              title="Unidades comprometidas por reservas y bloqueos"
-            >
-              <Boxes size={16} aria-hidden="true" /> Ocupación
-            </button>
           </div>
           {initial.product && (
             <div className="cal-product-scope">
@@ -608,42 +575,16 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
                   : undefined
               }
               headerToolbar={false}
-              events={displayedEvents}
+              events={events}
               eventDisplay="block"
               eventContent={({ event, timeText, view: currentView }) => {
-                if (event.extendedProps.stockDay)
-                  return (
-                    <div
-                      className="cal-stock"
-                      title={
-                        event.title +
-                        " por alquiler o bloqueo. Ver reservas de este día."
-                      }
-                    >
-                      <Boxes size={14} aria-hidden="true" />
-                      <span>
-                        {event.extendedProps.units}{" "}
-                        <span className="cal-stock-long">
-                          {event.extendedProps.units === 1
-                            ? "unidad comprometida"
-                            : "unidades comprometidas"}
-                        </span>
-                        <abbr
-                          className="cal-stock-short"
-                          title="unidades comprometidas"
-                        >
-                          ud.
-                        </abbr>
-                      </span>
-                    </div>
-                  );
                 const { kind, projectName, detail } = event.extendedProps as {
                   kind: Kind;
                   projectName: string;
                   detail: string;
                 };
                 const Icon = typeIcons[kind];
-                const clock = currentView.type !== "listWeek" && timeText;
+                const clock = !["listWeek", "rentalRange"].includes(currentView.type) && timeText;
                 const label = [
                   kinds[kind].name,
                   event.title,
@@ -662,11 +603,11 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
                   >
                     <span className="cal-event-heading">
                       <Icon size={14} aria-hidden="true" />
-                      <strong>{event.title}</strong>
+                      <strong>{clock && <>{clock} · </>}{event.title}</strong>
                     </span>
                     <span className="cal-event-project">{projectName}</span>
                     <span className="cal-event-details">
-                      {[kinds[kind].name, detail, clock]
+                      {[kinds[kind].name, detail]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
@@ -690,6 +631,7 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
               slotDuration="00:30"
               slotLabelInterval="02:00"
               stickyHeaderDates={false}
+              displayEventTime
               displayEventEnd
               longPressDelay={420}
               navLinkDayClick={(d) => {
@@ -711,12 +653,16 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
                 info.view.calendar.unselect();
               }}
               eventClick={(info) => {
+                const selected = movements.find(m => [m.source_id, m.kind, m.day, m.at_time].join("/") === info.event.id);
+                if (selected && selected.kind !== "evento") {
+                  setMovement(selected);
+                  return;
+                }
                 if (info.event.extendedProps.sourceHref) {
                   router.push(info.event.extendedProps.sourceHref);
                   return;
                 }
                 const day =
-                  info.event.extendedProps.stockDay ||
                   info.event.extendedProps.rentalDay;
                 if (day) {
                   showDayRentals(day);
@@ -740,6 +686,7 @@ function Workspace({ load, save, remove, initial, productOptions }: Props) {
           </span>
         </div>
       </div>
+      {movement && <MovementTimeEditor movement={movement} close={() => setMovement(null)} refresh={refresh} />}
       {range && (
         <CalendarRentals
           first={range.first}

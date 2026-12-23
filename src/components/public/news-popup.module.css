@@ -1,0 +1,186 @@
+.card {
+  --surface: #f7f6f0;
+  --ink: #20362a;
+  --button: #20362a;
+  --button-ink: #fff;
+  background: var(--surface);
+  color: var(--ink);
+  position: relative;
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 60px #10241d26;
+}
+.card[data-theme="white"] {
+  --surface: #fff;
+}
+.card[data-theme="green"] {
+  --surface: #20362a;
+  --ink: #faf9f2;
+  --button: #f7f6f0;
+  --button-ink: #20362a;
+}
+.card[data-photo="true"] {
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  grid-template-areas: "photo copy";
+}
+.card[data-format="corner"][data-photo="true"] {
+  grid-template-columns: minmax(0, 0.65fr) minmax(0, 1fr);
+}
+.card[data-photo="true"][data-position="right"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  grid-template-areas: "copy photo";
+}
+.card[data-photo="true"][data-position="top"],
+.card[data-photo="true"][data-position="bottom"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "photo" "copy";
+}
+.card[data-photo="true"][data-position="bottom"] {
+  grid-template-areas: "copy" "photo";
+}
+.card[data-photo="true"] .copy {
+  grid-area: copy;
+}
+.photo {
+  grid-area: photo;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: cover;
+  align-self: stretch;
+  contain: size;
+}
+.card:is([data-position="top"], [data-position="bottom"]) .photo {
+  height: clamp(110px, 22vh, 230px);
+}
+.card[data-format="corner"]:is([data-position="top"], [data-position="bottom"])
+  .photo {
+  height: 120px;
+}
+.copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  padding: clamp(34px, 5vw, 68px) clamp(22px, 3vw, 48px);
+  min-width: 0;
+}
+.copy h2 {
+  font: 400 clamp(27px, 3vw, 44px)/1.04 var(--serif);
+  color: inherit;
+  margin: 0;
+}
+.copy p {
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+  margin: 0;
+}
+.close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cta {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 11px 17px;
+  background: var(--button);
+  color: var(--button-ink);
+  font: 600 13px/1.3 var(--sans, sans-serif);
+  text-decoration: none;
+}
+.signup {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.signup input[type="email"] {
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid currentColor;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font-size: 16px;
+}
+.signup label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: inherit;
+}
+.signup input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.signup a {
+  text-decoration: underline;
+}
+.modal,
+.corner {
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 32px);
+  background: transparent;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(760px, calc(100% - 32px));
+  color: inherit;
+}
+.modal::backdrop {
+  background: #101913a6;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+body:has(.modal[open]) {
+  overflow: hidden;
+}
+.corner {
+  position: fixed;
+  z-index: 15;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(410px, calc(100% - 32px));
+  box-shadow: 0 8px 36px #15231d30;
+}
+.card[data-format="corner"] .copy {
+  padding: 38px 18px 20px;
+  gap: 10px;
+}
+.card[data-format="corner"] h2 {
+  font-size: 26px;
+}
+
+.card .close:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.card .close:focus-visible svg {
+  stroke-width: 3;
+}
+.close svg {
+  filter: drop-shadow(0 0 2px var(--surface));
+}

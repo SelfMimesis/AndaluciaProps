@@ -1,0 +1,26 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+  align-self: start;
+  color: var(--green);
+}
+.enter { animation: arrive 1.8s cubic-bezier(.18,.7,.25,1) both; }
+.boom { transform-origin: -80px 138px; animation: suspend 9.2s ease-in-out infinite; }
+.mount { transform-origin: 447px 125px; animation: settle 4.1s ease-in-out infinite alternate; }
+@keyframes arrive { from { transform: translateX(-65%); } to { transform: translateX(0); } }
+@keyframes suspend {
+  0%, 100% { transform: rotate(-.25deg); }
+  24% { transform: translateX(2px) rotate(.65deg); }
+  39% { transform: rotate(.32deg); }
+  66% { transform: translateX(-2px) rotate(-.72deg); }
+  81% { transform: rotate(-.44deg); }
+}
+@keyframes settle { from { transform: rotate(-2deg); } to { transform: rotate(2.5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .enter, .boom, .mount { animation: none; }
+}
+
+:global([dir="rtl"]) .scene { transform: scaleX(-1); }

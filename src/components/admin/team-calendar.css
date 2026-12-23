@@ -65,7 +65,7 @@
 .team-calendar h1 {
   margin: 8px 0 0;
   font: clamp(38px, 4.4vw, 70px)/1.04 var(--serif, Georgia, serif);
-  letter-spacing: -0.025em;
+  letter-spacing: var(--text-tracking);
 }
 .team-calendar button:not(.fc-button),
 .team-calendar .cal-tools select {
@@ -116,7 +116,7 @@
 .team-calendar .calendar-editor h2 {
   font: 600 clamp(17px, 2vw, 24px)/1.25 var(--sans, Arial, sans-serif);
   margin: 0;
-  letter-spacing: -0.025em;
+  letter-spacing: var(--text-tracking);
 }
 .cal-tools {
   margin-left: auto;

@@ -5,6 +5,13 @@ import { productInput, blankProduct } from "../../src/features/catalog/editor-sc
 import { catalogUrl, productSchema, queryFrom } from "../../src/features/catalog/model";
 import { temporaryDatabase } from "./harness";
 
+test("los enlaces anteriores a la revisión ortográfica conservan los filtros", () => {
+  expect(queryFrom({ categoria: "Hosteleria" }).category).toBe("Hostelería");
+  expect(queryFrom({ categoria: "Ambientación / Niño y Bebe" }).category).toBe("Ambientación / Niño y bebé");
+  expect(queryFrom({ categoria: "Decoración / Paragueros" }).category).toBe("Decoración / Paragüeros");
+  expect(queryFrom({ "a.Estilo": ["Art Deco", "Art Déco"] }).facets[stylePeriod]).toEqual(["Art Déco"]);
+});
+
 test("los enlaces históricos, el editor y las fichas comparten una clasificación", () => {
   const q = queryFrom({ "a.Estilo": "Victoriano", "a.Epoca/Estilo": ["Victoriano", "Art Déco"] });
   expect(q.facets).toEqual({ [stylePeriod]: ["Victoriano", "Art Déco"] });

@@ -1,0 +1,32 @@
+.field { min-width: 0; display: grid; align-content: start; gap: .3rem; }
+.control { position: relative; }
+.control input { width: 100%; min-width: 0; min-height: 44px; padding-inline: .65rem 2rem; font-variant-numeric: tabular-nums; }
+.control input::-webkit-calendar-picker-indicator { display: none; }
+.trigger { position: absolute; inset: 0; width: 100%; display: flex; align-items: center; justify-content: flex-end; padding-inline: .7rem; background: transparent; color: var(--green); border: 0; cursor: pointer; }
+.panel {
+  position: fixed; inset: auto; margin: 0; width: min(19rem, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto;
+  padding: 16px; background: var(--paper); color: var(--green); border: 1px solid var(--rule); border-radius: 5px;
+  box-shadow: 0 8px 26px rgb(32 54 42 / .13); font: 14px/1.35 var(--sans);
+}
+.panel button { background: transparent; color: inherit; border: 0; cursor: pointer; font: inherit; border-radius: 3px; }
+.panel button:hover:not(:disabled) { background: #e4e8db; }
+.panel button:disabled { opacity: .35; cursor: default; }
+.panel :is(button,input):focus-visible, .trigger:focus-visible { outline: 2px solid #728150; outline-offset: -2px; }
+.head, .nav, .actions, .minutes { display: flex; align-items: center; }
+.head { justify-content: space-between; gap: .5rem; border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+.head strong { font: 400 1.5rem/1.1 var(--heading-font); }
+.nav button { width: 32px; height: 32px; display: grid; place-items: center; }
+:global([dir=rtl]) .nav svg { transform: scaleX(-1); }
+.grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; text-align: center; margin-block: 8px; }
+.grid small { padding-block: 5px; font-size: .73rem; color: var(--muted); }
+.grid button { min-height: 34px; font-variant-numeric: tabular-nums; }
+.grid [aria-current=date] { text-decoration: underline; text-underline-offset: 4px; }
+.panel button[aria-pressed=true], .panel button.apply, .panel button.apply:hover, .panel button[aria-pressed=true]:hover { color: white; background: var(--green); }
+.actions { justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 8px; }
+.actions button { min-height: 36px; padding-inline: .65rem; }
+.clock { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 9px; margin-block: 14px 8px; }
+.clock label { display: grid; gap: 4px; font-size: .8rem; }
+.clock input { width: 100%; text-align: center; background: white; border: 1px solid var(--rule); border-radius: 3px; padding: 6px; color: inherit; font: 400 2rem/1.1 var(--serif); }
+.clock span { align-self: end; padding-block-end: 8px; font-size: 1.4rem; }
+.minutes { gap: 4px; margin-block: 8px 14px; }
+.minutes button { flex: 1; min-height: 34px; border: 1px solid var(--rule); }

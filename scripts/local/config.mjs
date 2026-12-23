@@ -8,8 +8,12 @@ export const root = path.resolve(testing ? ".tools/rental-qa" : ".local");
 export const envPath = testing ? path.join(root, "app.env") : ".env.local";
 const localEnv = existsSync(envPath) ? parseEnv(readFileSync(envPath, "utf8")) : {};
 export const dockerAuth = (process.env.AP_LOCAL_AUTH_RUNTIME ?? localEnv.AP_LOCAL_AUTH_RUNTIME) === "docker";
+export const nativePrograms = dockerAuth ? ["mailpit.exe"] : ["auth.exe", "rest/postgrest.exe", "mailpit.exe"];
 export const host = "127.0.0.1";
-const start = testing ? 55579 : 55479;
+// Keep existing installations on their configured gateway until explicitly moved.
+const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || localEnv.NEXT_PUBLIC_SUPABASE_URL;
+const warehousePort = configuredUrl === "http://127.0.0.1:55480" ? 55479 : 45479;
+const start = testing ? 55579 : warehousePort;
 export const ports = {
   db: start,
   gateway: start + 1,

@@ -1,5 +1,38 @@
 import { expect, test } from "@playwright/test";
 
+test("los avisos se superponen al menú y el total se lee en Mi cuenta", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  let unread = 0;
+  await page.route("**/api/cuenta/avisos", route => route.fulfill({
+    json: Array.from({ length: unread }, (_, i) => `test-notification-${i}`),
+  }));
+  await page.goto("/nosotros");
+  const menu = page.locator("button.mobile-menu");
+  const badge = menu.locator(".activity-count");
+  const original = await menu.boundingBox();
+  await expect(badge).toHaveCount(0);
+  for (const count of [3, 12]) {
+    unread = count;
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(badge).toHaveText(count === 3 ? "3" : "9+");
+    await expect(menu).toHaveAccessibleDescription(`Solicitudes con novedades · ${count}`);
+    await expect(badge).toHaveCSS("background-color", "rgb(233, 217, 194)");
+    expect(await menu.boundingBox()).toEqual(original);
+  }
+  const line = (await menu.locator("i").first().boundingBox())!;
+  const mark = (await badge.boundingBox())!;
+  expect(mark.x).toBeLessThan(line.x + line.width);
+  expect(mark.y + mark.height).toBeGreaterThan(line.y);
+  await menu.click();
+  await expect(badge).toHaveCount(0);
+  await expect(page.locator("#mobile-account-activity")).toHaveText("12");
+  await menu.click();
+  await expect(badge).toHaveText("9+");
+  unread = 0;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(badge).toHaveCount(0);
+});
+
 test("el botón de la derecha se transforma, cierra el menú y conserva el foco", async ({
   page,
 }) => {

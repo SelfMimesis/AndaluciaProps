@@ -5,7 +5,7 @@ import { Wordmark } from "./wordmark";
 import styles from "./footer.module.css";
 
 export function FooterMarquee() {
-  const { ref, drawing, drawingId } = useRotatingBotijo();
+  const { ref, drawing } = useRotatingBotijo("(width > 750px)");
 
   return (
     <div
@@ -22,7 +22,7 @@ export function FooterMarquee() {
             ) : (
               <span className={styles.botijo}>
                 <svg viewBox="0 0 384 512" focusable="false">
-                  <use href={`#${drawingId}`} width="384" height="512" />
+                  <path data-botijo-copy="" fill="white" fillRule="evenodd" />
                 </svg>
               </span>
             )}
